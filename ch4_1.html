@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch4.1 多項式的因式分解 — 抽取公因式練習</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX v0.16.9 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --font-sans: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* A4 Sheet Preview Styling on Screen */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      margin: 0 auto 2rem auto;
+      padding: 13mm 14mm;
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    .questions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px 14px;
+      flex: 1;
+    }
+
+    .question-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: #ffffff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      min-height: 76mm;
+    }
+
+    .question-card:hover {
+      border-color: #6366f1;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.08);
+    }
+
+    /* KaTeX adjustments */
+    .katex {
+      font-size: 1.08em;
+    }
+    .solution-box .katex {
+      font-size: 0.96em;
+    }
+
+    /* Print Styles: Strictly 2 A4 Pages */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 210mm;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #sheets-container {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: none !important;
+      }
+
+      .a4-sheet {
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        max-height: 297mm !important;
+        margin: 0 !important;
+        padding: 11mm 13mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: always;
+        break-after: page;
+        overflow: hidden;
+      }
+
+      .a4-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .page-2-sheet {
+        page-break-before: always;
+        break-before: page;
+      }
+
+      .questions-grid {
+        gap: 8px 12px !important;
+      }
+
+      .question-card {
+        border: 1px solid #94a3b8 !important;
+        box-shadow: none !important;
+        border-radius: 6px !important;
+        padding: 8px 11px !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        break-inside: avoid;
+      }
+
+      /* Student Worksheet Print Mode */
+      body.print-student .solution-box {
+        display: none !important;
+      }
+      body.print-student .student-work-area {
+        display: flex !important;
+      }
+
+      /* Teacher Answer Key Print Mode */
+      body.print-teacher .solution-box {
+        display: block !important;
+        background-color: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 5px 8px !important;
+        margin-top: 4px !important;
+      }
+      body.print-teacher .student-work-area {
+        display: none !important;
+      }
+      body.print-teacher .katex {
+        font-size: 0.96em !important;
+      }
+      body.print-teacher .solution-box .katex {
+        font-size: 0.88em !important;
+      }
+    }
+
+    /* Responsive adjustments for smaller screens viewing the A4 preview */
+    @media screen and (max-width: 840px) {
+      .a4-sheet {
+        width: 100%;
+        min-height: auto;
+        padding: 1rem;
+      }
+      .questions-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+      }
+      .question-card {
+        min-height: 180px;
+      }
+    }
+  </style>
+</head>
+<body class="pb-12">
+
+  <!-- Interactive Control Toolbar (Hidden on Print) -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+          4.1
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">
+            Ch4.1 多項式的因式分解 — 抽取公因式練習
+          </h1>
+          <p class="text-xs text-slate-500">
+            共 12 題隨機排序練習卷 ｜ 專為雙頁 A4 列印設計（每版 6 題）
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-regenerate" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          全部重新出題
+        </button>
+
+        <button id="btn-shuffle" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+          </svg>
+          打亂題目順序
+        </button>
+
+        <button id="btn-toggle-all" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span id="toggle-all-text">顯示全部詳解</span>
+        </button>
+
+        <div class="h-6 w-px bg-slate-200 hidden sm:block mx-0.5"></div>
+
+        <button id="btn-print-student" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          列印學生練習卷 (2版 A4)
+        </button>
+
+        <button id="btn-print-teacher" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          列印教師解答卷 (2版 A4)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Message Box (replaces alert) -->
+  <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-text">已更新題目</span>
+    </div>
+  </div>
+
+  <!-- Main Worksheet Container (2 A4 Sheets) -->
+  <main id="sheets-container" class="max-w-5xl mx-auto pt-6 px-3 sm:px-6">
+    <!-- Page 1 (Questions 1 - 6) -->
+    <section class="a4-sheet" id="page-1">
+      <!-- Page 1 Full Header -->
+      <div class="border-b-2 border-slate-800 pb-2.5 mb-3">
+        <div class="flex items-baseline justify-between">
+          <div>
+            <span class="text-xs font-bold tracking-wider uppercase text-slate-500">中二數學科 S2 Mathematics</span>
+            <h2 class="text-xl font-bold text-slate-900 tracking-tight">
+              Ch4.1 多項式的因式分解 — 抽取公因式練習
+            </h2>
+          </div>
+          <div class="text-right">
+            <span class="inline-block border border-slate-800 px-2.5 py-0.5 text-xs font-bold rounded">
+              第 1 頁 / 共 2 頁
+            </span>
+          </div>
+        </div>
+
+        <!-- Student Info Bar -->
+        <div class="mt-2.5 pt-2 border-t border-slate-300 flex flex-wrap items-center justify-between gap-y-1.5 text-xs sm:text-sm text-slate-800 font-medium">
+          <div>姓名：<span class="inline-block w-32 border-b border-slate-700"></span></div>
+          <div>班別：<span class="inline-block w-16 border-b border-slate-700"></span></div>
+          <div>學號：<span class="inline-block w-14 border-b border-slate-700"></span></div>
+          <div>日期：<span class="inline-block w-28 border-b border-slate-700"></span></div>
+        </div>
+      </div>
+
+      <!-- Instructions -->
+      <div class="mb-2.5 flex items-center justify-between text-xs sm:text-sm">
+        <p class="font-bold text-slate-800">
+          因式分解下列各式。<span class="font-normal text-slate-600 ml-1">(Factorize the following expressions.)</span>
+        </p>
+        <span class="text-xs text-slate-500 hidden sm:inline">（共 12 題，請列出清晰步驟）</span>
+      </div>
+
+      <!-- Grid for Q1 - Q6 -->
+      <div id="grid-page-1" class="questions-grid"></div>
+
+      <!-- Footer Page 1 -->
+      <div class="mt-2 pt-1.5 border-t border-slate-200 flex justify-between items-center text-[11px] text-slate-400">
+        <span>Ch4.1 抽取公因式工作紙</span>
+        <span>第 1 頁（請翻至背頁 / 第 2 頁繼續作答）</span>
+      </div>
+    </section>
+
+    <!-- Page 2 (Questions 7 - 12) -->
+    <section class="a4-sheet page-2-sheet" id="page-2">
+      <!-- Page 2 Continuation Header -->
+      <div class="border-b-2 border-slate-800 pb-2 mb-3 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">
+            Ch4.1 多項式的因式分解 — 抽取公因式練習（續）
+          </h2>
+          <p class="text-xs text-slate-600">因式分解下列各式。(Factorize the following expressions.)</p>
+        </div>
+        <div class="flex items-center gap-4 text-xs text-slate-700">
+          <span>姓名：<span class="inline-block w-24 border-b border-slate-600"></span></span>
+          <span class="border border-slate-800 px-2.5 py-0.5 font-bold rounded">第 2 頁 / 共 2 頁</span>
+        </div>
+      </div>
+
+      <!-- Grid for Q7 - Q12 -->
+      <div id="grid-page-2" class="questions-grid"></div>
+
+      <!-- Footer Page 2 -->
+      <div class="mt-2 pt-1.5 border-t border-slate-200 flex justify-between items-center text-[11px] text-slate-400">
+        <span>Ch4.1 抽取公因式工作紙</span>
+        <span>全卷完 — 第 2 頁 / 共 2 頁</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * Ch4.1 多項式的因式分解 — 抽取公因式題庫生成器
+     * 嚴格參照講義例 1、例 2、例 3、例 5 題型設計，並確保：
+     * 1. 每次生成 12 題涵蓋所有子題型，並完全打亂題號順序 (Q1 - Q12)。
+     * 2. 所有多項式係數與變數均經過互質與符號檢查，確保無未抽盡公因式的情況。
+     */
+
+    // 輔助函數：隨機整數 [min, max]
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // 輔助函數：從陣列隨機挑選一個元素
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // 輔助函數：從陣列隨機挑選 n 個不重複元素
+    function pickN(arr, n) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, n);
+    }
+
+    // 輔助函數：最大公因數
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a;
+    }
+
+    // 輔助函數：三個數的最大公因數
+    function gcd3(a, b, c) {
+      return gcd(gcd(a, b), c);
+    }
+
+    // 輔助函數：生成指定數量的互質正整數
+    function generateCoprimePair(min = 2, max = 9) {
+      let a, b;
+      do {
+        a = randInt(min, max);
+        b = randInt(min, max);
+      } while (a === b || gcd(a, b) !== 1);
+      return [a, b];
+    }
+
+    function generateCoprimeTriple(min = 2, max = 7) {
+      let a, b, c;
+      do {
+        a = randInt(min, max);
+        b = randInt(min, max);
+        c = randInt(min, max);
+      } while (gcd3(a, b, c) !== 1 || (a === b && b === c));
+      return [a, b, c];
+    }
+
+    // 格式化係數（若為 1 則省略，-1 則顯示 -）
+    function fmtCoeff(n, isFirst = false) {
+      if (isFirst) {
+        if (n === 1) return '';
+        if (n === -1) return '-';
+        return `${n}`;
+      } else {
+        if (n === 1) return '+ ';
+        if (n === -1) return '- ';
+        return n > 0 ? `+ ${n}` : `- ${Math.abs(n)}`;
+      }
+    }
+
+    // 變數組池（避免視覺混淆的字母如 o, l, i）
+    const varPairs = [
+      ['m', 'n'], ['p', 'q'], ['r', 's'], ['a', 'b'], ['x', 'y'],
+      ['u', 'v'], ['s', 't'], ['h', 'k'], ['c', 'd'], ['w', 'z']
+    ];
+
+    const varTriples = [
+      ['a', 'x', 'y', 'z'],
+      ['m', 'p', 'q', 'r'],
+      ['k', 'u', 'v', 'w'],
+      ['c', 'a', 'b', 'd'],
+      ['h', 'x', 'y', 'z'],
+      ['p', 'r', 's', 't']
+    ];
+
+    // =========================================================================
+    // 題型生成器定義（對應例 1, 2, 3, 5）
+    // =========================================================================
+
+    // 【題型 1a】兩項，抽取數字公因式（如 7m + 7n 或 6a - 6b）
+    function genType1a() {
+      const k = randInt(3, 12);
+      const [v1, v2] = pick(varPairs);
+      const isPlus = Math.random() < 0.55;
+      const sign = isPlus ? '+' : '-';
+
+      const expr = `${k}${v1} ${sign} ${k}${v2}`;
+      const factor = `${k}`;
+      const steps = [
+        `共同因子：$${factor}$`,
+        `$= ${k}(${v1} ${sign} ${v2})$`
+      ];
+      const ans = `${k}(${v1} ${sign} ${v2})`;
+
+      return {
+        type: '1a',
+        badge: '抽取數字公因式',
+        prompt: `$${expr}$`,
+        factor,
+        steps,
+        ans
+      };
+    }
+
+    // 【題型 1b】兩項，抽取負公因式或負號變數公因式（如 -st - wt 或 -xy - xz）
+    function genType1b() {
+      const patterns = [
+        () => {
+          // 兩項皆負：-st - wt = -t(s + w)
+          const [common, v1, v2] = pick([
+            ['t', 's', 'w'], ['x', 'y', 'z'], ['a', 'b', 'c'],
+            ['m', 'p', 'q'], ['k', 'h', 'r'], ['u', 'v', 'w']
+          ]);
+          const order = Math.random() < 0.5;
+          const t1 = order ? `${v1}${common}` : `${common}${v1}`;
+          const t2 = order ? `${v2}${common}` : `${common}${v2}`;
+          return {
+            prompt: `$-${t1} - ${t2}$`,
+            steps: [
+              `共同因子：$-${common}$ （兩項皆有負號，可一併抽出）`,
+              `$= -${common}(${v1} + ${v2})$`
+            ],
+            ans: `-${common}(${v1} + ${v2})`
+          };
+        },
+        () => {
+          // 首項負、次項正：-ab + ac = -a(b - c) 或 a(c - b)
+          const [common, v1, v2] = pick([
+            ['a', 'b', 'c'], ['x', 'y', 'z'], ['p', 'q', 'r'], ['m', 'n', 'k']
+          ]);
+          return {
+            prompt: `$-${common}${v1} + ${common}${v2}$`,
+            steps: [
+              `共同因子：$-${common}$ （或 $${common}$）`,
+              `$= -${common}(${v1} - ${v2})$`
+            ],
+            ans: `-${common}(${v1} - ${v2})`
+          };
+        }
+      ];
+
+      const chosen = pick(patterns)();
+      return {
+        type: '1b',
+        badge: '抽取負公因式',
+        prompt: chosen.prompt,
+        steps: chosen.steps,
+        ans: chosen.ans
+      };
+    }
+
+    // 【題型 2a】三項，抽取單一變數公因式（如 3ax + 4ay - 5az）
+    function genType2a() {
+      const [common, v1, v2, v3] = pick(varTriples);
+      const [c1, c2, c3] = generateCoprimeTriple(2, 8);
+      const s2 = Math.random() < 0.5 ? '+' : '-';
+      const s3 = s2 === '+' ? '-' : (Math.random() < 0.5 ? '+' : '-');
+
+      const expr = `${c1}${common}${v1} ${s2} ${c2}${common}${v2} ${s3} ${c3}${common}${v3}`;
+      const ans = `${common}(${c1}${v1} ${s2} ${c2}${v2} ${s3} ${c3}${v3})`;
+
+      return {
+        type: '2a',
+        badge: '抽取變數公因式',
+        prompt: `$${expr}$`,
+        steps: [
+          `共同因子：$${common}$`,
+          `$= ${ans}$`
+        ],
+        ans
+      };
+    }
+
+    // 【題型 2b】三項，含同變數次方且最低次為 1（如 4m^2 - 7mn + m，提醒留 +1 或 -1）
+    function genType2b() {
+      const [v1, v2] = pick([
+        ['m', 'n'], ['x', 'y'], ['a', 'b'], ['p', 'q'], ['y', 'x'], ['k', 'h']
+      ]);
+      const [c1, c2] = generateCoprimePair(2, 9);
+      const s2 = Math.random() < 0.55 ? '-' : '+';
+      const s3 = Math.random() < 0.6 ? '+' : '-';
+
+      const expr = `${c1}${v1}^2 ${s2} ${c2}${v1}${v2} ${s3} ${v1}`;
+      const ans = `${v1}(${c1}${v1} ${s2} ${c2}${v2} ${s3} 1)`;
+
+      return {
+        type: '2b',
+        badge: '抽取變數公因式（留意常數 1）',
+        prompt: `$${expr}$`,
+        steps: [
+          `共同因子：$${v1}$ （注意最後一項抽出 $${v1}$ 後餘下 $${s3} 1$）`,
+          `$= ${ans}$`
+        ],
+        ans
+      };
+    }
+
+    // 【題型 3a】兩項，同時抽取數字公因式與變數公因式（如 18p + 6pq）
+    function genType3a() {
+      const k = randInt(2, 7);
+      const [a, b] = generateCoprimePair(1, 6);
+      const [v1, v2] = pick(varPairs);
+      const sign = Math.random() < 0.6 ? '+' : '-';
+
+      const coeff1 = k * a;
+      const coeff2 = k * b;
+      const term1 = `${coeff1}${v1}`;
+      const term2 = `${coeff2}${v1}${v2}`;
+
+      const in1 = a === 1 ? '1' : `${a}`;
+      const in2 = b === 1 ? `${v2}` : `${b}${v2}`;
+
+      const expr = `${term1} ${sign} ${term2}`;
+      const ans = `${k}${v1}(${in1} ${sign} ${in2})`;
+
+      return {
+        type: '3a',
+        badge: '抽取數字及變數公因式',
+        prompt: `$${expr}$`,
+        steps: [
+          `數字公因式：$${k}$，變數公因式：$${v1}$ $\\Rightarrow$ 共同因子：$${k}${v1}$`,
+          `$= ${ans}$`
+        ],
+        ans
+      };
+    }
+
+    // 【題型 3b】兩項，同時抽取數字及變數公因式，含減號或負號（如 10xy - 15yz 或 -12ab - 18bc）
+    function genType3b() {
+      const k = randInt(2, 7);
+      const [a, b] = generateCoprimePair(2, 6);
+      const [v1, common, v2] = pick([
+        ['x', 'y', 'z'], ['a', 'b', 'c'], ['p', 'q', 'r'], ['u', 'v', 'w'], ['m', 'n', 'k']
+      ]);
+
+      const bothNegative = Math.random() < 0.4;
+      const coeff1 = k * a;
+      const coeff2 = k * b;
+
+      if (bothNegative) {
+        const expr = `-${coeff1}${v1}${common} - ${coeff2}${common}${v2}`;
+        const ans = `-${k}${common}(${a}${v1} + ${b}${v2})`;
+        return {
+          type: '3b',
+          badge: '抽取數字及負變數公因式',
+          prompt: `$${expr}$`,
+          steps: [
+            `共同因子：$-${k}${common}$`,
+            `$= ${ans}$`
+          ],
+          ans
+        };
+      } else {
+        const expr = `${coeff1}${v1}${common} - ${coeff2}${common}${v2}`;
+        const ans = `${k}${common}(${a}${v1} - ${b}${v2})`;
+        return {
+          type: '3b',
+          badge: '抽取數字及變數公因式',
+          prompt: `$${expr}$`,
+          steps: [
+            `數字公因式：$${k}$，變數公因式：$${common}$ $\\Rightarrow$ 共同因子：$${k}${common}$`,
+            `$= ${ans}$`
+          ],
+          ans
+        };
+      }
+    }
+
+    // 【題型 3c】三項，同時抽取數字公因式與變數次方公因式（如 12h^3 - 3h^2 + 18h）
+    function genType3c() {
+      const k = randInt(2, 6);
+      const [a, b, c] = generateCoprimeTriple(1, 6);
+      const v = pick(['h', 'x', 'c', 'm', 'a', 'p', 't']);
+      const s2 = Math.random() < 0.55 ? '-' : '+';
+      const s3 = s2 === '-' ? '+' : '-';
+
+      const c1 = k * a;
+      const c2 = k * b;
+      const c3 = k * c;
+
+      const in1 = a === 1 ? `${v}^2` : `${a}${v}^2`;
+      const in2 = b === 1 ? `${v}` : `${b}${v}`;
+      const in3 = `${c}`;
+
+      const expr = `${c1}${v}^3 ${s2} ${c2}${v}^2 ${s3} ${c3}${v}`;
+      const ans = `${k}${v}(${in1} ${s2} ${in2} ${s3} ${in3})`;
+
+      return {
+        type: '3c',
+        badge: '三項抽取數字及變數公因式',
+        prompt: `$${expr}$`,
+        steps: [
+          `數字公因式：$${k}$，變數最低次方：$${v}$ $\\Rightarrow$ 共同因子：$${k}${v}$`,
+          `$= ${ans}$`
+        ],
+        ans
+      };
+    }
+
+    // 【題型 5a】高次方兩項抽取數字及高次變數公因式（如 3m^3 - 15m^2n）
+    function genType5a() {
+      const k = randInt(2, 7);
+      const b = randInt(2, 6);
+      const [v1, v2] = pick([
+        ['m', 'n'], ['x', 'y'], ['a', 'b'], ['p', 'q'], ['u', 'v']
+      ]);
+      const sign = Math.random() < 0.65 ? '-' : '+';
+
+      const c1 = k;
+      const c2 = k * b;
+
+      const expr = `${c1}${v1}^3 ${sign} ${c2}${v1}^2${v2}`;
+      const ans = `${k}${v1}^2(${v1} ${sign} ${b}${v2})`;
+
+      return {
+        type: '5a',
+        badge: '抽取數字及高次變數公因式',
+        prompt: `$${expr}$`,
+        steps: [
+          `數字公因式：$${k}$，變數公因式：$${v1}^2$ $\\Rightarrow$ 共同因子：$${k}${v1}^2$`,
+          `$= ${ans}$`
+        ],
+        ans
+      };
+    }
+
+    // 【題型 5b】進階延續題（如 3m^3 - 15m^2n - 4(m - 5n) -> 3m^2(m - 5n) - 4(m - 5n) -> (m - 5n)(3m^2 - 4)）
+    function genType5b() {
+      const k = randInt(2, 6);
+      const b = randInt(2, 5);
+      let d;
+      do {
+        d = randInt(2, 7);
+      } while (gcd(k, d) !== 1);
+
+      const [v1, v2] = pick([
+        ['m', 'n'], ['x', 'y'], ['a', 'b'], ['p', 'q']
+      ]);
+      const innerSign = Math.random() < 0.6 ? '-' : '+';
+      const outerSign = Math.random() < 0.6 ? '-' : '+';
+
+      const c1 = k;
+      const c2 = k * b;
+      const bracket = `(${v1} ${innerSign} ${b}${v2})`;
+
+      const expr = `${c1}${v1}^3 ${innerSign} ${c2}${v1}^2${v2} ${outerSign} ${d}${bracket}`;
+      const step1 = `${k}${v1}^2${bracket} ${outerSign} ${d}${bracket}`;
+      const ans = `${bracket}(${k}${v1}^2 ${outerSign} ${d})`;
+
+      return {
+        type: '5b',
+        badge: '進階：先抽單項再抽多項式公因式',
+        prompt: `$${expr}$`,
+        steps: [
+          `先將前兩項抽出 $${k}${v1}^2$：`,
+          `$= ${step1}$`,
+          `再抽出共同括號因子 $${bracket}$：`,
+          `$= ${ans}$`
+        ],
+        ans
+      };
+    }
+
+    // 題型池配置（共 12 題，完整覆蓋例 1, 2, 3, 5 所有子類型）
+    const blueprint = [
+      genType1a, // 1
+      genType1b, // 2
+      genType2a, // 3
+      genType2b, // 4
+      genType2b, // 5 (加強常數 1 訓練)
+      genType3a, // 6
+      genType3b, // 7
+      genType3b, // 8
+      genType3c, // 9
+      genType5a, // 10
+      genType5b, // 11 (進階題 1)
+      genType5b  // 12 (進階題 2)
+    ];
+
+    let currentQuestions = [];
+    let allSolutionsVisible = false;
+
+    // 洗牌算法 (Fisher-Yates)
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // 生成全新 12 題並隨機打亂題目順序
+    function generateAllQuestions() {
+      const generated = blueprint.map((genFn, idx) => {
+        const q = genFn();
+        q.generator = genFn;
+        q.id = idx + 1;
+        q.showSolution = allSolutionsVisible;
+        return q;
+      });
+      currentQuestions = shuffleArray(generated);
+      renderWorksheet();
+    }
+
+    // 僅打亂現有 12 題順序
+    function shuffleQuestionOrder() {
+      currentQuestions = shuffleArray(currentQuestions);
+      renderWorksheet();
+      showToast('已重新打亂 12 題的題目順序！');
+    }
+
+    // 單題重新生成（保持該題位置）
+    function rerollSingleQuestion(index) {
+      const old = currentQuestions[index];
+      let nextQ;
+      let attempts = 0;
+      do {
+        nextQ = old.generator();
+        attempts++;
+      } while (nextQ.prompt === old.prompt && attempts < 10);
+
+      nextQ.generator = old.generator;
+      nextQ.showSolution = old.showSolution;
+      currentQuestions[index] = nextQ;
+      renderWorksheet();
+      showToast(`已更換第 ${index + 1} 題！`);
+    }
+
+    // 切換單題詳解顯示
+    function toggleSingleSolution(index) {
+      currentQuestions[index].showSolution = !currentQuestions[index].showSolution;
+      renderWorksheet();
+    }
+
+    // 切換全部詳解顯示
+    function toggleAllSolutions() {
+      allSolutionsVisible = !allSolutionsVisible;
+      currentQuestions.forEach(q => q.showSolution = allSolutionsVisible);
+      document.getElementById('toggle-all-text').textContent =
+        allSolutionsVisible ? '隱藏全部詳解' : '顯示全部詳解';
+      renderWorksheet();
+    }
+
+    // 建立單張題目卡片 DOM
+    function createQuestionCardHTML(q, index) {
+      const qNum = index + 1;
+      const stepsHTML = q.steps.map(s => `<div class="leading-snug text-slate-700">${s}</div>`).join('');
+      const solDisplayClass = q.showSolution ? 'block' : 'hidden';
+
+      return `
+        <article class="question-card group">
+          <div>
+            <!-- Top Row: Question Number Only + Screen Action Buttons -->
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-800 text-white text-xs font-bold">
+                  ${qNum}.
+                </span>
+              </div>
+
+              <!-- Screen-only Controls -->
+              <div class="no-print flex items-center gap-1 opacity-90 group-hover:opacity-100">
+                <button type="button" onclick="rerollSingleQuestion(${index})"
+                  title="更換此題"
+                  class="px-2 py-1 rounded text-[11px] font-medium text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition cursor-pointer">
+                  換一題
+                </button>
+                <button type="button" onclick="toggleSingleSolution(${index})"
+                  class="px-2 py-1 rounded text-[11px] font-medium ${q.showSolution ? 'bg-amber-100 text-amber-800' : 'text-slate-600 hover:bg-slate-100'} transition cursor-pointer">
+                  ${q.showSolution ? '隱藏詳解' : '顯示詳解'}
+                </button>
+              </div>
+            </div>
+
+            <!-- Question Math Expression -->
+            <div class="pl-1 py-1 text-base sm:text-lg font-medium text-slate-900">
+              ${q.prompt}
+            </div>
+          </div>
+
+          <!-- Open Blank Working Area for Student Worksheet (No '答：____' line) -->
+          <div class="student-work-area ${q.showSolution ? 'hidden' : 'flex'} flex-col justify-end flex-1 mt-2 min-h-[72px]">
+          </div>
+
+          <!-- Step-by-Step Solution Box (For Interactive Review & Teacher Answer Key Print) -->
+          <div class="solution-box ${solDisplayClass} mt-2 rounded-lg bg-amber-50/70 border border-amber-200/80 p-2.5 text-xs">
+            <div class="space-y-1">
+              ${stepsHTML}
+            </div>
+            <div class="mt-1.5 pt-1 border-t border-amber-200/70 flex items-center justify-between font-bold text-emerald-800">
+              <span>答案：</span>
+              <span class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-slate-900">
+                $${q.ans}$
+              </span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // 渲染整份工作紙（Page 1: Q1–Q6, Page 2: Q7–Q12）
+    function renderWorksheet() {
+      const grid1 = document.getElementById('grid-page-1');
+      const grid2 = document.getElementById('grid-page-2');
+
+      const page1Items = currentQuestions.slice(0, 6);
+      const page2Items = currentQuestions.slice(6, 12);
+
+      grid1.innerHTML = page1Items.map((q, i) => createQuestionCardHTML(q, i)).join('');
+      grid2.innerHTML = page2Items.map((q, i) => createQuestionCardHTML(q, i + 6)).join('');
+
+      // 重新觸發 KaTeX 數學公式渲染
+      if (window.renderMathInElement) {
+        renderMathInElement(document.getElementById('sheets-container'), {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // 觸發列印（支援學生版與教師解答版）
+    function triggerPrint(mode) {
+      document.body.classList.remove('print-student', 'print-teacher');
+      if (mode === 'student') {
+        document.body.classList.add('print-student');
+      } else {
+        document.body.classList.add('print-teacher');
+      }
+      // 確保 KaTeX 已完成排版後喚起瀏覽器列印對話框
+      setTimeout(() => {
+        window.print();
+      }, 120);
+    }
+
+    // 提示訊息條
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-text');
+      text.textContent = msg;
+      box.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('translate-y-20', 'opacity-0');
+      }, 2200);
+    }
+
+    // 綁定工具列事件與初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btn-regenerate').addEventListener('click', () => {
+        generateAllQuestions();
+        showToast('已重新生成 12 題隨機練習！');
+      });
+
+      document.getElementById('btn-shuffle').addEventListener('click', shuffleQuestionOrder);
+      document.getElementById('btn-toggle-all').addEventListener('click', toggleAllSolutions);
+      document.getElementById('btn-print-student').addEventListener('click', () => triggerPrint('student'));
+      document.getElementById('btn-print-teacher').addEventListener('click', () => triggerPrint('teacher'));
+
+      // 等待 KaTeX 載入完成後生成題目
+      const initInterval = setInterval(() => {
+        if (window.renderMathInElement) {
+          clearInterval(initInterval);
+          generateAllQuestions();
+        }
+      }, 50);
+    });
+  </script>
+</body>
+</html>
