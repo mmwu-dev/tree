@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>因式分解綜合練習 1</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX CSS & JS for crisp mathematical typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* KaTeX font sizing adjustments for optimal legibility */
+    .katex {
+      font-size: 1.15em;
+    }
+    .question-math .katex {
+      font-size: 1.3em;
+    }
+
+    /* A4 Page Preview Styling on Screen */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background-color: #ffffff;
+      box-sizing: border-box;
+      margin-left: auto;
+      margin-right: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    @media screen and (max-width: 220mm) {
+      .a4-sheet {
+        width: 100%;
+        min-height: auto;
+      }
+    }
+
+    /* Print Styles for Exact 2-Page A4 Output */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm 15mm;
+      }
+
+      html, body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #sheets-wrapper {
+        display: block !important;
+        gap: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .a4-sheet {
+        width: 100% !important;
+        height: 268mm !important;
+        min-height: 268mm !important;
+        max-height: 268mm !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
+      }
+
+      #sheet-page-1 {
+        page-break-after: always;
+        break-after: page;
+      }
+
+      #sheet-page-2 {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .question-block {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-6 px-3 sm:px-6">
+
+  <!-- Minimal Top Control Bar (Hidden on Print) -->
+  <div class="no-print max-w-[210mm] mx-auto mb-5 bg-white rounded-2xl shadow-sm border border-slate-200 px-5 py-3.5">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h2 class="text-base font-bold text-slate-800">
+          因式分解綜合練習 1（2 頁 A4 列印版）
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          共 9 題隨機排列（抽公因子、平方差、分組法各 3 題），已預留充足手寫運算空間。
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btn-regenerate-all" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+          <span>🔄</span>
+          <span>重新隨機出題</span>
+        </button>
+
+        <button id="btn-print-worksheet" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+          <span>🖨️</span>
+          <span>列印工作紙 (2頁 A4)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2-Page A4 Worksheet Container -->
+  <main id="sheets-wrapper" class="flex flex-col gap-8 pb-8">
+
+    <!-- ==================== PAGE 1 (Questions 1 - 4) ==================== -->
+    <section id="sheet-page-1" class="a4-sheet rounded-xl shadow-md border border-slate-200 p-6 sm:p-[15mm]">
+      <div class="flex-1 flex flex-col">
+        <!-- Worksheet Header -->
+        <header class="border-b-2 border-slate-900 pb-3 mb-4">
+          <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              因式分解綜合練習 1
+            </h1>
+
+            <!-- Student Information Fields -->
+            <div class="grid grid-cols-2 gap-x-5 gap-y-2 text-sm text-slate-900 sm:min-w-[330px]">
+              <div class="flex items-end">
+                <span class="font-medium whitespace-nowrap">姓名：</span>
+                <span class="flex-1 border-b border-slate-700 h-5"></span>
+              </div>
+              <div class="flex items-end">
+                <span class="font-medium whitespace-nowrap">班別：</span>
+                <span class="flex-1 border-b border-slate-700 h-5"></span>
+              </div>
+              <div class="flex items-end">
+                <span class="font-medium whitespace-nowrap">學號：</span>
+                <span class="flex-1 border-b border-slate-700 h-5"></span>
+              </div>
+              <div class="flex items-end">
+                <span class="font-medium whitespace-nowrap">繳交日期：</span>
+                <span class="flex-1 border-b border-slate-700 h-5"></span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Instruction Line -->
+        <div class="mb-3">
+          <p class="text-base font-bold text-slate-900">
+            因式分解下列各式：
+          </p>
+        </div>
+
+        <!-- Questions 1 to 4 Container -->
+        <div id="page-1-questions" class="flex-1 flex flex-col justify-between divide-y divide-slate-200">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Page 1 Footer -->
+      <footer class="pt-2 mt-2 border-t border-slate-300 text-center text-xs text-slate-500">
+        第 1 頁，共 2 頁
+      </footer>
+    </section>
+
+    <!-- ==================== PAGE 2 (Questions 5 - 9) ==================== -->
+    <section id="sheet-page-2" class="a4-sheet rounded-xl shadow-md border border-slate-200 p-6 sm:p-[15mm]">
+      <div class="flex-1 flex flex-col">
+        <!-- Questions 5 to 9 Container -->
+        <div id="page-2-questions" class="flex-1 flex flex-col justify-between divide-y divide-slate-200">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Page 2 Footer -->
+      <footer class="pt-2 mt-2 border-t border-slate-300 text-center text-xs text-slate-500">
+        第 2 頁，共 2 頁
+      </footer>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * Mathematical & Randomization Utility Functions
+     */
+    const VARS_POOL = ['a', 'b', 'c', 'm', 'n', 'p', 'q', 'r', 'x', 'y', 'z'];
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickDistinctVars(count) {
+      return shuffleArray(VARS_POOL).slice(0, count);
+    }
+
+    function gcd(a, b) {
+      let x = Math.abs(a);
+      let y = Math.abs(b);
+      while (y !== 0) {
+        const t = y;
+        y = x % y;
+        x = t;
+      }
+      return x;
+    }
+
+    function pickCoprimePair(minVal, maxVal) {
+      let a = randInt(minVal, maxVal);
+      let b = randInt(minVal, maxVal);
+      while (gcd(a, b) !== 1 || a === b) {
+        a = randInt(minVal, maxVal);
+        b = randInt(minVal, maxVal);
+      }
+      return [a, b];
+    }
+
+    /**
+     * Format a monomial cleanly in LaTeX
+     */
+    function formatMonomial(coeff, vars, sign = '+', isFirst = false) {
+      const sortedVars = [...vars].sort().join('');
+      const absCoeff = Math.abs(coeff);
+      const coeffStr = (absCoeff === 1 && sortedVars.length > 0) ? '' : `${absCoeff}`;
+      const prefix = isFirst ? (sign === '-' ? '-' : '') : (sign === '-' ? ' - ' : ' + ');
+      return `${prefix}${coeffStr}${sortedVars}`;
+    }
+
+    /**
+     * Generator for 招式 1：抽公因子 (Factoring out the GCF)
+     */
+    function generateMethod1Question() {
+      const gcfNum = randInt(2, 9);
+      const [c1, c2] = pickCoprimePair(2, 7);
+      const patternType = randInt(1, 3);
+      const shuffledVars = pickDistinctVars(4);
+
+      let problemLatex = '';
+      let answerLatex = '';
+
+      if (patternType === 1) {
+        // Pattern A: Two common variables + 1 unique variable each
+        // e.g., 10abx + 12aby = 2ab(5x + 6y)
+        const [vCommon1, vCommon2, vUnique1, vUnique2] = shuffledVars;
+        const commonVars = [vCommon1, vCommon2].sort();
+        const term1Vars = [...commonVars, vUnique1];
+        const term2Vars = [...commonVars, vUnique2];
+
+        const t1 = formatMonomial(gcfNum * c1, term1Vars, '+', true);
+        const t2 = formatMonomial(gcfNum * c2, term2Vars, '+', false);
+        const commonStr = `${gcfNum}${commonVars.join('')}`;
+        const inside1 = formatMonomial(c1, [vUnique1], '+', true);
+        const inside2 = formatMonomial(c2, [vUnique2], '+', false);
+
+        problemLatex = `${t1}${t2}`;
+        answerLatex = `${commonStr}(${inside1}${inside2})`;
+      } else if (patternType === 2) {
+        // Pattern B: Two common variables, second term has no extra variable
+        // e.g., 16any + 20ny = 4ny(4a + 5)
+        const [vCommon1, vCommon2, vUnique1] = shuffledVars;
+        const commonVars = [vCommon1, vCommon2].sort();
+        const term1Vars = [...commonVars, vUnique1];
+        const term2Vars = [...commonVars];
+
+        const t1 = formatMonomial(gcfNum * c1, term1Vars, '+', true);
+        const t2 = formatMonomial(gcfNum * c2, term2Vars, '+', false);
+        const commonStr = `${gcfNum}${commonVars.join('')}`;
+        const inside1 = formatMonomial(c1, [vUnique1], '+', true);
+        const inside2 = formatMonomial(c2, [], '+', false);
+
+        problemLatex = `${t1}${t2}`;
+        answerLatex = `${commonStr}(${inside1}${inside2})`;
+      } else {
+        // Pattern C: Squared variable in first term + linear variable in second term
+        // e.g., 5ax^2 + 10bx = 5x(ax + 2b)
+        const [vCommon, v1, v2] = shuffledVars;
+        const coeff1 = gcfNum * c1;
+        const coeff2 = gcfNum * c2;
+
+        const t1VarsSorted = [v1, vCommon].sort().map(v => (v === vCommon ? `${v}^{2}` : v)).join('');
+        const t2VarsSorted = [v2, vCommon].sort().join('');
+        const inside1Vars = [v1, vCommon].sort().join('');
+
+        problemLatex = `${coeff1}${t1VarsSorted} + ${coeff2}${t2VarsSorted}`;
+        answerLatex = `${gcfNum}${vCommon}(${c1}${inside1Vars} + ${c2}${v2})`;
+      }
+
+      return {
+        methodId: 1,
+        problemLatex,
+        answerLatex
+      };
+    }
+
+    /**
+     * Generator for 招式 2：平方差公式 a^2 - b^2 = (a+b)(a-b)
+     */
+    function generateMethod2Question() {
+      const [v1, v2] = pickDistinctVars(2);
+      const allowUnitCoeff = Math.random() < 0.35;
+      let p, q;
+
+      if (allowUnitCoeff) {
+        if (Math.random() < 0.5) {
+          p = 1;
+          q = randInt(2, 10);
+        } else {
+          p = randInt(2, 10);
+          q = 1;
+        }
+      } else {
+        [p, q] = pickCoprimePair(2, 10);
+      }
+
+      const pSq = p * p;
+      const qSq = q * q;
+
+      const term1 = `${pSq === 1 ? '' : pSq}${v1}^{2}`;
+      const term2 = `${qSq === 1 ? '' : qSq}${v2}^{2}`;
+      const base1 = `${p === 1 ? '' : p}${v1}`;
+      const base2 = `${q === 1 ? '' : q}${v2}`;
+
+      const problemLatex = `${term1} - ${term2}`;
+      const answerLatex = `(${base1} + ${base2})(${base1} - ${base2})`;
+
+      return {
+        methodId: 2,
+        problemLatex,
+        answerLatex
+      };
+    }
+
+    /**
+     * Generator for 招式 4：分組（糖痴豆）(Factoring by grouping)
+     */
+    function generateMethod4Question() {
+      const [u, v, w, z] = pickDistinctVars(4);
+      const c1 = randInt(2, 6);
+      const c2 = randInt(2, 6);
+
+      const t1 = formatMonomial(1, [u, w], '+', true);
+      const t2 = formatMonomial(c1, [v, w], '+', false);
+      const t3 = formatMonomial(c2, [u, z], '+', false);
+      const t4 = formatMonomial(c1 * c2, [v, z], '+', false);
+
+      const binomial1 = `${u} + ${c1}${v}`;
+      const binomial2 = `${w} + ${c2}${z}`;
+
+      const problemLatex = `${t1}${t2}${t3}${t4}`;
+      const answerLatex = `(${binomial1})(${binomial2})`;
+
+      return {
+        methodId: 4,
+        problemLatex,
+        answerLatex
+      };
+    }
+
+    /**
+     * Application State
+     */
+    let questions = [];
+
+    /**
+     * Generate a single unique question for a specific methodId (1, 2, or 4)
+     */
+    function createUniqueQuestion(methodId, existingProblemsSet) {
+      let candidate = null;
+      let attempts = 0;
+
+      while (attempts < 40) {
+        if (methodId === 1) candidate = generateMethod1Question();
+        else if (methodId === 2) candidate = generateMethod2Question();
+        else candidate = generateMethod4Question();
+
+        if (!existingProblemsSet.has(candidate.problemLatex)) {
+          break;
+        }
+        attempts++;
+      }
+
+      return candidate;
+    }
+
+    /**
+     * Generate 9 balanced questions (3 of each method) in non-grouped random order
+     */
+    function generateAllQuestions() {
+      const existingProblems = new Set();
+      const pool = [];
+
+      [1, 1, 1, 2, 2, 2, 4, 4, 4].forEach((mId) => {
+        const q = createUniqueQuestion(mId, existingProblems);
+        existingProblems.add(q.problemLatex);
+        pool.push(q);
+      });
+
+      // Shuffle and prevent grouped runs (e.g., Q1-Q3 all using the exact same method)
+      let shuffled = shuffleArray(pool);
+      let guard = 0;
+      while (guard < 50) {
+        const firstThreeSame =
+          shuffled[0].methodId === shuffled[1].methodId &&
+          shuffled[1].methodId === shuffled[2].methodId;
+        const midThreeSame =
+          shuffled[3].methodId === shuffled[4].methodId &&
+          shuffled[4].methodId === shuffled[5].methodId;
+        const lastThreeSame =
+          shuffled[6].methodId === shuffled[7].methodId &&
+          shuffled[7].methodId === shuffled[8].methodId;
+
+        if (!firstThreeSame && !midThreeSame && !lastThreeSame) {
+          break;
+        }
+        shuffled = shuffleArray(pool);
+        guard++;
+      }
+
+      questions = shuffled;
+      renderQuestions();
+    }
+
+    /**
+     * Regenerate a single question at index `idx` while keeping the balanced 3-3-3 composition
+     */
+    function regenerateSingleQuestion(idx) {
+      const currentMethodId = questions[idx].methodId;
+      const existingProblems = new Set(questions.map((q) => q.problemLatex));
+      questions[idx] = createUniqueQuestion(currentMethodId, existingProblems);
+      renderQuestions();
+    }
+
+    /**
+     * Render KaTeX safely across the document
+     */
+    function renderMath() {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    /**
+     * Build a clean question block with generous vertical blank writing space
+     */
+    function createQuestionElement(q, idx, minHeightPx) {
+      const qNum = idx + 1;
+      const item = document.createElement('article');
+      item.className = 'question-block py-2.5 flex flex-col justify-between';
+      item.style.minHeight = `${minHeightPx}px`;
+
+      item.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-baseline gap-3 text-slate-900">
+            <span class="font-bold text-base sm:text-lg w-6 shrink-0">${qNum}.</span>
+            <div class="question-math font-medium text-slate-900">
+              $${q.problemLatex}$
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="regenerateSingleQuestion(${idx})"
+            title="更換此題"
+            class="no-print px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
+            🔄 換一題
+          </button>
+        </div>
+
+        <!-- Generous blank vertical space for student handwritten steps -->
+        <div class="flex-1 w-full"></div>
+      `;
+
+      return item;
+    }
+
+    /**
+     * Render Questions 1-4 on Page 1 and Questions 5-9 on Page 2
+     */
+    function renderQuestions() {
+      const page1Container = document.getElementById('page-1-questions');
+      const page2Container = document.getElementById('page-2-questions');
+
+      page1Container.innerHTML = '';
+      page2Container.innerHTML = '';
+
+      // Page 1: Questions 1 to 4 (generous ~152px per question)
+      questions.slice(0, 4).forEach((q, idx) => {
+        page1Container.appendChild(createQuestionElement(q, idx, 152));
+      });
+
+      // Page 2: Questions 5 to 9 (generous ~136px per question to fit 5 questions cleanly on Page 2)
+      questions.slice(4, 9).forEach((q, offsetIdx) => {
+        const realIdx = offsetIdx + 4;
+        page2Container.appendChild(createQuestionElement(q, realIdx, 136));
+      });
+
+      renderMath();
+    }
+
+    /**
+     * Event Listeners & Initialization
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initial generation
+      generateAllQuestions();
+
+      // Regenerate all 9 questions
+      document.getElementById('btn-regenerate-all').addEventListener('click', () => {
+        generateAllQuestions();
+      });
+
+      // Print 2-Page A4 Worksheet directly
+      document.getElementById('btn-print-worksheet').addEventListener('click', () => {
+        renderMath();
+        setTimeout(() => {
+          window.print();
+        }, 100);
+      });
+    });
+  </script>
+</body>
+</html>
