@@ -30,6 +30,9 @@
     .question-math .katex {
       font-size: 1.3em;
     }
+    .solution-math .katex {
+      font-size: 1.05em;
+    }
 
     /* A4 Page Preview Styling on Screen */
     .a4-sheet {
@@ -107,6 +110,23 @@
         break-inside: avoid;
         page-break-inside: avoid;
       }
+
+      /* Print Mode Overrides: Student Worksheet vs Teacher Answer Key */
+      body.print-student .solution-box {
+        display: none !important;
+      }
+
+      body.print-teacher .solution-box {
+        display: block !important;
+        background-color: transparent !important;
+        border: none !important;
+        padding: 2px 0 0 2.2rem !important;
+        margin-top: 2px !important;
+      }
+
+      body.print-teacher .teacher-badge {
+        display: inline-block !important;
+      }
     }
   </style>
 </head>
@@ -120,21 +140,33 @@
           因式分解綜合練習 1（2 頁 A4 列印版）
         </h2>
         <p class="text-xs text-slate-500 mt-0.5">
-          共 9 題隨機排列（抽公因子、平方差、分組法各 3 題），已預留充足手寫運算空間。
+          共 9 題隨機排列（抽公因子、平方差、分組法各 3 題），支援學生卷與教師解答卷雙模式列印。
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         <button id="btn-regenerate-all" type="button"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-medium shadow-sm transition cursor-pointer">
           <span>🔄</span>
           <span>重新隨機出題</span>
         </button>
 
-        <button id="btn-print-worksheet" type="button"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+        <button id="btn-toggle-solutions" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+          <span id="toggle-sol-icon">👁️</span>
+          <span id="toggle-sol-text">顯示詳細題解</span>
+        </button>
+
+        <button id="btn-print-student" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-medium shadow-sm transition cursor-pointer">
           <span>🖨️</span>
-          <span>列印工作紙 (2頁 A4)</span>
+          <span>列印學生卷</span>
+        </button>
+
+        <button id="btn-print-teacher" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 active:bg-black text-white text-sm font-medium shadow-sm transition cursor-pointer">
+          <span>📋</span>
+          <span>列印教師解答卷</span>
         </button>
       </div>
     </div>
@@ -149,9 +181,14 @@
         <!-- Worksheet Header -->
         <header class="border-b-2 border-slate-900 pb-3 mb-4">
           <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              因式分解綜合練習 1
-            </h1>
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+                因式分解綜合練習 1
+              </h1>
+              <span class="teacher-badge hidden mt-1 px-2 py-0.5 text-xs font-bold border border-slate-800 rounded text-slate-900">
+                教師解答卷（附詳細步驟）
+              </span>
+            </div>
 
             <!-- Student Information Fields -->
             <div class="grid grid-cols-2 gap-x-5 gap-y-2 text-sm text-slate-900 sm:min-w-[330px]">
@@ -277,6 +314,7 @@
 
       let problemLatex = '';
       let answerLatex = '';
+      let steps = [];
 
       if (patternType === 1) {
         // Pattern A: Two common variables + 1 unique variable each
@@ -294,6 +332,10 @@
 
         problemLatex = `${t1}${t2}`;
         answerLatex = `${commonStr}(${inside1}${inside2})`;
+        steps = [
+          `= ${commonStr} \\cdot ${inside1} + ${commonStr} \\cdot ${inside2}`,
+          `= ${answerLatex}`
+        ];
       } else if (patternType === 2) {
         // Pattern B: Two common variables, second term has no extra variable
         // e.g., 16any + 20ny = 4ny(4a + 5)
@@ -310,6 +352,10 @@
 
         problemLatex = `${t1}${t2}`;
         answerLatex = `${commonStr}(${inside1}${inside2})`;
+        steps = [
+          `= ${commonStr} \\cdot ${inside1} + ${commonStr} \\cdot ${inside2}`,
+          `= ${answerLatex}`
+        ];
       } else {
         // Pattern C: Squared variable in first term + linear variable in second term
         // e.g., 5ax^2 + 10bx = 5x(ax + 2b)
@@ -323,11 +369,16 @@
 
         problemLatex = `${coeff1}${t1VarsSorted} + ${coeff2}${t2VarsSorted}`;
         answerLatex = `${gcfNum}${vCommon}(${c1}${inside1Vars} + ${c2}${v2})`;
+        steps = [
+          `= ${gcfNum}${vCommon} \\cdot ${c1}${inside1Vars} + ${gcfNum}${vCommon} \\cdot ${c2}${v2}`,
+          `= ${answerLatex}`
+        ];
       }
 
       return {
         methodId: 1,
         problemLatex,
+        steps,
         answerLatex
       };
     }
@@ -362,10 +413,15 @@
 
       const problemLatex = `${term1} - ${term2}`;
       const answerLatex = `(${base1} + ${base2})(${base1} - ${base2})`;
+      const steps = [
+        `= (${base1})^{2} - (${base2})^{2}`,
+        `= ${answerLatex}`
+      ];
 
       return {
         methodId: 2,
         problemLatex,
+        steps,
         answerLatex
       };
     }
@@ -388,10 +444,15 @@
 
       const problemLatex = `${t1}${t2}${t3}${t4}`;
       const answerLatex = `(${binomial1})(${binomial2})`;
+      const steps = [
+        `= ${w}(${binomial1}) + ${c2}${z}(${binomial1})`,
+        `= ${answerLatex}`
+      ];
 
       return {
         methodId: 4,
         problemLatex,
+        steps,
         answerLatex
       };
     }
@@ -400,6 +461,7 @@
      * Application State
      */
     let questions = [];
+    let showSolutions = false;
 
     /**
      * Generate a single unique question for a specific methodId (1, 2, or 4)
@@ -544,6 +606,92 @@
     }
 
     /**
+     * Build a clean question block with generous vertical blank writing space & toggleable step-by-step solution
+     */
+    function createQuestionElement(q, idx, minHeightPx) {
+      const qNum = idx + 1;
+      const item = document.createElement('article');
+      item.className = 'question-block py-2 flex flex-col justify-between';
+      item.style.minHeight = `${minHeightPx}px`;
+
+      const stepsHtml = q.steps
+        .map((stepLatex, sIdx) => {
+          const isFinal = sIdx === q.steps.length - 1;
+          return `<div class="solution-math ${isFinal ? 'font-bold text-emerald-800 print:text-black' : 'text-slate-700 print:text-black'}">$${stepLatex}$</div>`;
+        })
+        .join('');
+
+      item.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-baseline gap-3 text-slate-900">
+              <span class="font-bold text-base sm:text-lg w-6 shrink-0">${qNum}.</span>
+              <div class="question-math font-medium text-slate-900">
+                $${q.problemLatex}$
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="regenerateSingleQuestion(${idx})"
+              title="更換此題"
+              class="no-print px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
+              🔄 換一題
+            </button>
+          </div>
+
+          <!-- Step-by-Step Solution Drawer (Toggled on screen or auto-shown in Teacher Print Mode) -->
+          <div class="solution-box ${showSolutions ? '' : 'hidden'} mt-1.5 ml-8 pl-3 border-l-2 border-emerald-400 print:border-none bg-emerald-50/60 rounded-r-lg py-1.5 px-3 space-y-0.5">
+            ${stepsHtml}
+          </div>
+        </div>
+
+        <!-- Generous blank vertical space for student handwritten steps -->
+        <div class="flex-1 w-full"></div>
+      `;
+
+      return item;
+    }
+
+    /**
+     * Render Questions 1-4 on Page 1 and Questions 5-9 on Page 2
+     */
+    function renderQuestions() {
+      const page1Container = document.getElementById('page-1-questions');
+      const page2Container = document.getElementById('page-2-questions');
+
+      page1Container.innerHTML = '';
+      page2Container.innerHTML = '';
+
+      // Page 1: Questions 1 to 4 (generous ~152px per question)
+      questions.slice(0, 4).forEach((q, idx) => {
+        page1Container.appendChild(createQuestionElement(q, idx, 152));
+      });
+
+      // Page 2: Questions 5 to 9 (generous ~136px per question to fit 5 questions cleanly on Page 2)
+      questions.slice(4, 9).forEach((q, offsetIdx) => {
+        const realIdx = offsetIdx + 4;
+        page2Container.appendChild(createQuestionElement(q, realIdx, 136));
+      });
+
+      renderMath();
+    }
+
+    /**
+     * Trigger A4 Print in either 'student' or 'teacher' mode
+     */
+    function triggerPrint(mode) {
+      document.body.classList.remove('print-student', 'print-teacher');
+      document.body.classList.add(mode === 'teacher' ? 'print-teacher' : 'print-student');
+
+      // Ensure all math inside hidden/visible solution blocks is rendered before print preview opens
+      renderMath();
+      setTimeout(() => {
+        window.print();
+      }, 120);
+    }
+
+    /**
      * Event Listeners & Initialization
      */
     document.addEventListener('DOMContentLoaded', () => {
@@ -555,12 +703,33 @@
         generateAllQuestions();
       });
 
-      // Print 2-Page A4 Worksheet directly
-      document.getElementById('btn-print-worksheet').addEventListener('click', () => {
+      // Toggle Detailed Solutions on Screen
+      document.getElementById('btn-toggle-solutions').addEventListener('click', () => {
+        showSolutions = !showSolutions;
+        const textEl = document.getElementById('toggle-sol-text');
+        const iconEl = document.getElementById('toggle-sol-icon');
+        textEl.textContent = showSolutions ? '隱藏詳細題解' : '顯示詳細題解';
+        iconEl.textContent = showSolutions ? '🙈' : '👁️';
+
+        document.querySelectorAll('.solution-box').forEach((box) => {
+          box.classList.toggle('hidden', !showSolutions);
+        });
         renderMath();
-        setTimeout(() => {
-          window.print();
-        }, 100);
+      });
+
+      // Print 2-Page A4 Student Worksheet
+      document.getElementById('btn-print-student').addEventListener('click', () => {
+        triggerPrint('student');
+      });
+
+      // Print 2-Page A4 Teacher Answer Key
+      document.getElementById('btn-print-teacher').addEventListener('click', () => {
+        triggerPrint('teacher');
+      });
+
+      // Clean up print mode classes after printing completes
+      window.addEventListener('afterprint', () => {
+        document.body.classList.remove('print-student', 'print-teacher');
       });
     });
   </script>
