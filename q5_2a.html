@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5.2a 分式四則 — 互動練習卷生成器</title>
+
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- KaTeX CSS & JS CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* KaTeX display sizing adjustments */
+    .katex {
+      font-size: 1.15em;
+    }
+    .question-math .katex {
+      font-size: 1.3em;
+    }
+
+    /* Screen working area visual guide */
+    .working-box {
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* Print Header hidden on screen, visible on print */
+    .print-only-header {
+      display: none;
+    }
+
+    /* ============================================================
+       A4 PRINT STYLES (Student Worksheet & Teacher Answer Key)
+       ============================================================ */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm 11mm;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* Hide screen-only UI */
+      .no-print {
+        display: none !important;
+      }
+
+      /* Show classic A4 worksheet header */
+      .print-only-header {
+        display: block !important;
+        margin-bottom: 6px;
+        font-family: 'Noto Sans TC', 'PMingLiU', serif;
+      }
+
+      .print-header-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 11.5pt;
+        font-weight: 500;
+        border-bottom: 1.5px solid #000;
+        padding-bottom: 4px;
+        margin-bottom: 5px;
+      }
+
+      .print-instruction {
+        font-size: 11pt;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+
+      /* Main container reset */
+      .main-wrapper {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      /* Two-Column Grid matching the original worksheet */
+      .worksheet-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 10px !important;
+        align-items: start !important;
+      }
+
+      .worksheet-col {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0 !important;
+      }
+
+      /* Classic bordered table-style card for Q1-Q5 */
+      .q-card {
+        border: 1.2px solid #000000 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        margin-bottom: -1.2px !important; /* Collapse borders between stacked questions */
+        padding: 0 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        display: grid !important;
+        grid-template-columns: 26px 1fr 24px !important;
+        min-height: 245px; /* Generous writing space matching A4 sheet */
+      }
+
+      /* Extra question styling (open layout below Q5 like original sheet) */
+      .q-card.extra-card {
+        border: none !important;
+        margin-top: 12px !important;
+        min-height: 165px !important;
+        display: block !important;
+        padding: 4px 2px !important;
+      }
+
+      .q-num-col {
+        border-right: 1px solid #000000 !important;
+        padding: 7px 4px !important;
+        text-align: center !important;
+        font-weight: 600 !important;
+        font-size: 11pt !important;
+        background: transparent !important;
+      }
+
+      .q-body-col {
+        padding: 7px 10px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+      }
+
+      .q-marks-col {
+        border-left: 1px dashed #333333 !important;
+        padding: 7px 3px !important;
+        text-align: center !important;
+        font-size: 10.5pt !important;
+        font-weight: 500 !important;
+        background: transparent !important;
+      }
+
+      .question-math .katex {
+        font-size: 1.08em !important;
+      }
+
+      /* Hide screen dotted working box in print */
+      .working-box {
+        display: none !important;
+      }
+
+      /* Student Mode vs Teacher Mode Solution Visibility */
+      body.print-student .solution-box {
+        display: none !important;
+      }
+
+      body.print-teacher .solution-box {
+        display: block !important;
+        margin-top: 8px !important;
+        padding: 6px 8px !important;
+        border: 1px solid #475569 !important;
+        border-radius: 4px !important;
+        background-color: #f8fafc !important;
+        font-size: 9.5pt !important;
+        line-height: 1.45 !important;
+      }
+
+      body.print-teacher .solution-box .katex {
+        font-size: 0.98em !important;
+      }
+
+      body.print-teacher .q-card {
+        min-height: 220px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ============================================================
+       SCREEN HEADER & CONTROL TOOLBAR (Hidden on Print)
+       ============================================================ -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <!-- Title & Subtitle -->
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold text-lg shadow-sm">
+            ÷
+          </span>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            5.2a 分式四則
+          </h1>
+          <span id="mode-badge" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+            互動練習模式
+          </span>
+        </div>
+        <p class="text-sm text-slate-500 mt-1 ml-11">
+          代數分式乘除及加減化簡練習
+        </p>
+      </div>
+
+      <!-- Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <button
+          id="btn-regenerate-all"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white shadow-sm transition cursor-pointer"
+        >
+          <span>🔄</span>
+          <span>全部重新出題</span>
+        </button>
+
+        <button
+          id="btn-toggle-all-solutions"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 border border-slate-300 shadow-sm transition cursor-pointer"
+        >
+          <span>👁️</span>
+          <span id="toggle-all-label">顯示 / 隱藏全部詳解</span>
+        </button>
+
+        <button
+          id="btn-print-student"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white shadow-sm transition cursor-pointer"
+        >
+          <span>🖨️</span>
+          <span>列印學生練習卷</span>
+        </button>
+
+        <button
+          id="btn-print-teacher"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white shadow-sm transition cursor-pointer"
+        >
+          <span>📋</span>
+          <span>列印教師解答卷</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN CONTENT AREA
+       ============================================================ -->
+  <main class="main-wrapper flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- Classic A4 Worksheet Header (Visible ONLY when printing) -->
+    <div class="print-only-header">
+      <div class="print-header-top">
+        <div>姓名：____________________（　　）</div>
+        <div style="font-weight: 700; font-size: 12.5pt;">
+          5.2a 分式四則
+          <span id="print-teacher-tag" style="display: none; font-size: 10pt; border: 1px solid #000; padding: 1px 5px; margin-left: 6px;">教師解答卷</span>
+        </div>
+        <div>積分：_____ / 13 + _____ / 2</div>
+      </div>
+      <div class="print-instruction">化簡下列各式：</div>
+    </div>
+
+    <!-- Screen Instruction Banner -->
+    <div class="no-print mb-5 bg-white border border-slate-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2 text-sm font-medium text-slate-700">
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold">化簡下列各式：</span>
+        <span class="text-slate-500 hidden sm:inline">點擊各題右上角「換一題」可單獨更換題目，或按「詳解」查看逐步運算。</span>
+      </div>
+      <div class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg">
+        總分：13 分 + Extra 2 分
+      </div>
+    </div>
+
+    <!-- Two-Column Worksheet Layout -->
+    <div class="worksheet-grid grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+      <!-- Left Column: Questions 1, 2, 3 -->
+      <div id="col-left" class="worksheet-col flex flex-col gap-5"></div>
+
+      <!-- Right Column: Questions 4, 5, Extra -->
+      <div id="col-right" class="worksheet-col flex flex-col gap-5"></div>
+    </div>
+  </main>
+
+  <!-- Footer (Hidden on Print) -->
+  <footer class="no-print py-6 text-center text-xs text-slate-400">
+    5.2a 分式四則互動練習系統 • 支援 A4 學生練習卷與教師解答卷雙模式列印
+  </footer>
+
+  <!-- ============================================================
+       ALGORITHMIC QUESTION GENERATORS & UI LOGIC
+       ============================================================ -->
+  <script>
+    // ------------------------------------------------------------
+    // Math Utility Helpers
+    // ------------------------------------------------------------
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a || 1;
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // Format coefficient before variable (e.g., 1 -> "", -1 -> "-", 3 -> "3")
+    function coeffStr(n) {
+      if (n === 1) return '';
+      if (n === -1) return '-';
+      return String(n);
+    }
+
+    // ------------------------------------------------------------
+    // 6 Algorithmic Question Generators
+    // ------------------------------------------------------------
+
+    /**
+     * Question 1 (2 Marks): 分式乘法：單項式約簡
+     * Pattern: (a / b p) * (p / c q)  OR  (p / b q) * (a / c p)
+     * Ensures a common factor cancels cleanly and final fraction has coprime numerator/denominator != 1.
+     */
+    function generateQ1() {
+      const varPairs = [
+        ['p', 'q'],
+        ['x', 'y'],
+        ['m', 'n'],
+        ['a', 'b'],
+        ['u', 'v']
+      ];
+      const [v1, v2] = pickRandom(varPairs);
+
+      // Choose coprime target numerator (numFinal) and denominator factor (denPart)
+      let numFinal, denPart;
+      do {
+        numFinal = pickRandom([1, 2, 3, 4, 5]);
+        denPart = pickRandom([2, 3, 4, 5, 6, 7, 8]);
+      } while (gcd(numFinal, denPart) !== 1 || (numFinal === 1 && denPart === 1));
+
+      // Split denPart into two factors f1 * f2 (so b = g * f1, c = f2)
+      const factors = [];
+      for (let i = 1; i <= denPart; i++) {
+        if (denPart % i === 0) factors.push(i);
+      }
+      const f1 = pickRandom(factors);
+      const f2 = denPart / f1;
+
+      // Common numerical factor g >= 2 to cancel cleanly
+      const g = pickRandom([2, 3, 4, 5]);
+      const a = numFinal * g;
+      const b = f1 * g;
+      const c = f2;
+
+      const patternType = randInt(1, 2);
+      const bStr = `${coeffStr(b)}${v1}`;
+      const cStr = `${coeffStr(c)}${v2}`;
+      const finalDen = `${coeffStr(denPart)}${v2}`;
+
+      let problemLatex = '';
+      if (patternType === 1) {
+        problemLatex = `\\dfrac{${a}}{${bStr}} \\times \\dfrac{${v1}}{${cStr}}`;
+      } else {
+        problemLatex = `\\dfrac{${v1}}{${bStr}} \\times \\dfrac{${a}}{${cStr}}`;
+      }
+
+      const steps = [
+        `\\text{原式} &= ${problemLatex}`,
+        `&= \\dfrac{${a} \\cdot ${v1}}{${b} \\cdot ${c} \\cdot ${v1}${v2}} \\quad \\text{（分子與分母分別相乘）}`,
+        `&= \\dfrac{${numFinal}}{${finalDen}} \\quad \\text{（約去公因式 } ${g}${v1} \\text{）}`
+      ];
+
+      return {
+        id: 'q1',
+        numLabel: '1.',
+        marks: 2,
+        problemLatex,
+        steps,
+        answerLatex: `\\dfrac{${numFinal}}{${finalDen}}`
+      };
+    }
+
+    /**
+     * Question 2 (2 Marks): 分式除法：負號、冪次與公因式
+     * Pattern: (-v^k) / (c1(v ± w)) ÷ v / (c2(v ± w))
+     * where k in {3,4,5,6}, c2 = m * c1, m in {2,3,4,5}.
+     */
+    function generateQ2() {
+      const varPairs = [
+        ['m', 'n'],
+        ['a', 'b'],
+        ['x', 'y'],
+        ['p', 'q']
+      ];
+      const [v, w] = pickRandom(varPairs);
+      const sign = pickRandom(['-', '+']);
+      const k = pickRandom([3, 4, 5, 6]);
+      const c1 = pickRandom([2, 3, 4, 5]);
+      const m = pickRandom([2, 3, 4, 5]);
+      const c2 = m * c1;
+
+      const binomial = `(${v} ${sign} ${w})`;
+      const problemLatex = `\\dfrac{-${v}^{${k}}}{${c1}${binomial}} \\div \\dfrac{${v}}{${c2}${binomial}}`;
+
+      const steps = [
+        `\\text{原式} &= ${problemLatex}`,
+        `&= \\dfrac{-${v}^{${k}}}{${c1}${binomial}} \\times \\dfrac{${c2}${binomial}}{${v}} \\quad \\text{（除式轉為乘以其倒數）}`,
+        `&= -\\dfrac{${c2}}{${c1}} \\cdot \\dfrac{${v}^{${k}}}{${v}} \\cdot \\dfrac{${binomial}}{${binomial}}`,
+        `&= -${m}${v}^{${k - 1}} \\quad \\text{（約去 } ${c1} \\text{、} ${v} \\text{ 及公因式 } ${binomial} \\text{）}`
+      ];
+
+      return {
+        id: 'q2',
+        numLabel: '2.',
+        marks: 2,
+        problemLatex,
+        steps,
+        answerLatex: `-${m}${v}^{${k - 1}}`
+      };
+    }
+
+    /**
+     * Question 3 (3 Marks): 同分母分式加法與約簡
+     * Pattern: (x - k*a)/(x - a) + ((k-1)x)/(x - a)  OR  (x + k*a)/(x + a) + ((k-1)x)/(x + a)
+     * Simplifies to k.
+     */
+    function generateQ3() {
+      const v = pickRandom(['x', 'y', 'a', 'm']);
+      const a = pickRandom([2, 3, 4, 5, 6]);
+      const k = pickRandom([2, 3, 4, 5]);
+      const isMinus = pickRandom([true, false]);
+
+      const ka = k * a;
+      const kMinus1Str = coeffStr(k - 1);
+
+      let problemLatex = '';
+      let steps = [];
+
+      if (isMinus) {
+        problemLatex = `\\dfrac{${v} - ${ka}}{${v} - ${a}} + \\dfrac{${kMinus1Str}${v}}{${v} - ${a}}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v} - ${ka} + ${kMinus1Str}${v}}{${v} - ${a}} \\quad \\text{（同分母分式相加，分子合併）}`,
+          `&= \\dfrac{${k}${v} - ${ka}}{${v} - ${a}}`,
+          `&= \\dfrac{${k}(${v} - ${a})}{${v} - ${a}} \\quad \\text{（分子提取公因式 } ${k} \\text{）}`,
+          `&= ${k}`
+        ];
+      } else {
+        problemLatex = `\\dfrac{${v} + ${ka}}{${v} + ${a}} + \\dfrac{${kMinus1Str}${v}}{${v} + ${a}}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v} + ${ka} + ${kMinus1Str}${v}}{${v} + ${a}} \\quad \\text{（同分母分式相加，分子合併）}`,
+          `&= \\dfrac{${k}${v} + ${ka}}{${v} + ${a}}`,
+          `&= \\dfrac{${k}(${v} + ${a})}{${v} + ${a}} \\quad \\text{（分子提取公因式 } ${k} \\text{）}`,
+          `&= ${k}`
+        ];
+      }
+
+      return {
+        id: 'q3',
+        numLabel: '3.',
+        marks: 3,
+        problemLatex,
+        steps,
+        answerLatex: `${k}`
+      };
+    }
+
+    /**
+     * Question 4 (3 Marks): 同分母分式減法與符號分配
+     * Pattern: (k y)/(y + a) - (y - (k-1)a)/(y + a)  OR  (k y)/(y - a) - (y + (k-1)a)/(y - a)
+     * Simplifies to k - 1.
+     */
+    function generateQ4() {
+      const v = pickRandom(['y', 'x', 'p', 't']);
+      const a = pickRandom([2, 3, 4, 5, 6]);
+      const k = pickRandom([3, 4, 5, 6]);
+      const isPlusDenom = pickRandom([true, false]);
+
+      const km1 = k - 1;
+      const km1a = km1 * a;
+
+      let problemLatex = '';
+      let steps = [];
+
+      if (isPlusDenom) {
+        problemLatex = `\\dfrac{${k}${v}}{${v} + ${a}} - \\dfrac{${v} - ${km1a}}{${v} + ${a}}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${k}${v} - (${v} - ${km1a})}{${v} + ${a}} \\quad \\text{（注意減號分配到括號內各項）}`,
+          `&= \\dfrac{${k}${v} - ${v} + ${km1a}}{${v} + ${a}}`,
+          `&= \\dfrac{${km1}${v} + ${km1a}}{${v} + ${a}}`,
+          `&= \\dfrac{${km1}(${v} + ${a})}{${v} + ${a}} = ${km1}`
+        ];
+      } else {
+        problemLatex = `\\dfrac{${k}${v}}{${v} - ${a}} - \\dfrac{${v} + ${km1a}}{${v} - ${a}}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${k}${v} - (${v} + ${km1a})}{${v} - ${a}} \\quad \\text{（注意減號分配到括號內各項）}`,
+          `&= \\dfrac{${k}${v} - ${v} - ${km1a}}{${v} - ${a}}`,
+          `&= \\dfrac{${km1}${v} - ${km1a}}{${v} - ${a}}`,
+          `&= \\dfrac{${km1}(${v} - ${a})}{${v} - ${a}} = ${km1}`
+        ];
+      }
+
+      return {
+        id: 'q4',
+        numLabel: '4.',
+        marks: 3,
+        problemLatex,
+        steps,
+        answerLatex: `${km1}`
+      };
+    }
+
+    /**
+     * Question 5 (3 Marks): 提取公因式及分式乘法
+     * Pattern: (v + v^2)/(c1 v) * (c2 v w)/(d + d v)  OR  (v^2 - v)/(c1 v) * (c2 v w)/(d v - d)
+     * Normalized via gcd() so final fraction (m w / d) is always in lowest terms.
+     */
+    function generateQ5() {
+      const varPairs = [
+        ['a', 'k'],
+        ['x', 'y'],
+        ['p', 'q'],
+        ['m', 'n']
+      ];
+      const [v, w] = pickRandom(varPairs);
+      const c1 = pickRandom([2, 3, 4, 5]);
+      const mRaw = pickRandom([2, 3, 4, 5, 6]);
+      const dRaw = pickRandom([2, 3, 4, 5, 6]);
+      const c2 = mRaw * c1;
+
+      const g = gcd(mRaw, dRaw);
+      const mFinal = mRaw / g;
+      const dFinal = dRaw / g;
+
+      const answerLatex = dFinal === 1
+        ? `${coeffStr(mFinal)}${w}`
+        : `\\dfrac{${coeffStr(mFinal)}${w}}{${dFinal}}`;
+
+      const isPlus = pickRandom([true, false]);
+      let problemLatex = '';
+      let steps = [];
+
+      if (isPlus) {
+        problemLatex = `\\dfrac{${v} + ${v}^{2}}{${c1}${v}} \\times \\dfrac{${c2}${v}${w}}{${dRaw} + ${dRaw}${v}}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v}(1 + ${v})}{${c1}${v}} \\times \\dfrac{${c2}${v}${w}}{${dRaw}(1 + ${v})} \\quad \\text{（分子與分母分別提取公因式）}`,
+          `&= \\dfrac{${mRaw}${v}${w}}{${dRaw}} \\quad \\text{（約去 } ${c1}${v} \\text{ 及公因式 } (1 + ${v}) \\text{）}`
+        ];
+      } else {
+        problemLatex = `\\dfrac{${v}^{2} - ${v}}{${c1}${v}} \\times \\dfrac{${c2}${v}${w}}{${dRaw}${v} - ${dRaw}}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v}(${v} - 1)}{${c1}${v}} \\times \\dfrac{${c2}${v}${w}}{${dRaw}(${v} - 1)} \\quad \\text{（分子與分母分別提取公因式）}`,
+          `&= \\dfrac{${mRaw}${v}${w}}{${dRaw}} \\quad \\text{（約去 } ${c1}${v} \\text{ 及公因式 } (${v} - 1) \\text{）}`
+        ];
+      }
+
+      if (g > 1) {
+        steps.push(`&= ${answerLatex} \\quad \\text{（約簡常數公因數 } ${g} \\text{）}`);
+      } else {
+        steps.push(`&= ${answerLatex}`);
+      }
+
+      return {
+        id: 'q5',
+        numLabel: '5.',
+        marks: 3,
+        problemLatex,
+        steps,
+        answerLatex
+      };
+    }
+
+    /**
+     * Extra (2 Marks): 異分母分式加減
+     * Pattern: 1/(x - a) + 1/x  OR  1/(x + a) + 1/x  OR  1/(x - a) - 1/x
+     */
+    function generateExtra() {
+      const v = pickRandom(['x', 'y', 'a', 'n']);
+      const a = pickRandom([1, 2, 3, 4, 5]);
+      const variant = randInt(1, 3);
+
+      let problemLatex = '';
+      let steps = [];
+      let answerLatex = '';
+
+      if (variant === 1) {
+        // 1/(v - a) + 1/v
+        problemLatex = `\\dfrac{1}{${v} - ${a}} + \\dfrac{1}{${v}}`;
+        answerLatex = `\\dfrac{2${v} - ${a}}{${v}(${v} - ${a})}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v}}{${v}(${v} - ${a})} + \\dfrac{${v} - ${a}}{${v}(${v} - ${a})} \\quad \\text{（通分母為 } ${v}(${v} - ${a}) \\text{）}`,
+          `&= \\dfrac{${v} + ${v} - ${a}}{${v}(${v} - ${a})}`,
+          `&= ${answerLatex}`
+        ];
+      } else if (variant === 2) {
+        // 1/(v + a) + 1/v
+        problemLatex = `\\dfrac{1}{${v} + ${a}} + \\dfrac{1}{${v}}`;
+        answerLatex = `\\dfrac{2${v} + ${a}}{${v}(${v} + ${a})}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v}}{${v}(${v} + ${a})} + \\dfrac{${v} + ${a}}{${v}(${v} + ${a})} \\quad \\text{（通分母為 } ${v}(${v} + ${a}) \\text{）}`,
+          `&= \\dfrac{${v} + ${v} + ${a}}{${v}(${v} + ${a})}`,
+          `&= ${answerLatex}`
+        ];
+      } else {
+        // 1/(v - a) - 1/v
+        problemLatex = `\\dfrac{1}{${v} - ${a}} - \\dfrac{1}{${v}}`;
+        answerLatex = `\\dfrac{${a}}{${v}(${v} - ${a})}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v}}{${v}(${v} - ${a})} - \\dfrac{${v} - ${a}}{${v}(${v} - ${a})} \\quad \\text{（通分母為 } ${v}(${v} - ${a}) \\text{）}`,
+          `&= \\dfrac{${v} - (${v} - ${a})}{${v}(${v} - ${a})} = \\dfrac{${v} - ${v} + ${a}}{${v}(${v} - ${a})}`,
+          `&= ${answerLatex}`
+        ];
+      }
+
+      return {
+        id: 'extra',
+        numLabel: 'Extra (2)：',
+        marks: 2,
+        isExtra: true,
+        problemLatex,
+        steps,
+        answerLatex
+      };
+    }
+
+    /**
+     * Extra (2 Marks): 異分母分式加減
+     * Pattern: 1/(x - a) + 1/x  OR  1/(x + a) + 1/x  OR  1/(x - a) - 1/x
+     */
+    function generateExtra() {
+      const v = pickRandom(['x', 'y', 'a', 'n']);
+      const a = pickRandom([1, 2, 3, 4, 5]);
+      const variant = randInt(1, 3);
+
+      let problemLatex = '';
+      let steps = [];
+      let answerLatex = '';
+
+      if (variant === 1) {
+        // 1/(v - a) + 1/v
+        problemLatex = `\\dfrac{1}{${v} - ${a}} + \\dfrac{1}{${v}}`;
+        answerLatex = `\\dfrac{2${v} - ${a}}{${v}(${v} - ${a})}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v}}{${v}(${v} - ${a})} + \\dfrac{${v} - ${a}}{${v}(${v} - ${a})} \\quad \\text{（通分母為 } ${v}(${v} - ${a}) \\text{）}`,
+          `&= \\dfrac{${v} + ${v} - ${a}}{${v}(${v} - ${a})}`,
+          `&= ${answerLatex}`
+        ];
+      } else if (variant === 2) {
+        // 1/(v + a) + 1/v
+        problemLatex = `\\dfrac{1}{${v} + ${a}} + \\dfrac{1}{${v}}`;
+        answerLatex = `\\dfrac{2${v} + ${a}}{${v}(${v} + ${a})}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v}}{${v}(${v} + ${a})} + \\dfrac{${v} + ${a}}{${v}(${v} + ${a})} \\quad \\text{（通分母為 } ${v}(${v} + ${a}) \\text{）}`,
+          `&= \\dfrac{${v} + ${v} + ${a}}{${v}(${v} + ${a})}`,
+          `&= ${answerLatex}`
+        ];
+      } else {
+        // 1/(v - a) - 1/v
+        problemLatex = `\\dfrac{1}{${v} - ${a}} - \\dfrac{1}{${v}}`;
+        answerLatex = `\\dfrac{${a}}{${v}(${v} - ${a})}`;
+        steps = [
+          `\\text{原式} &= ${problemLatex}`,
+          `&= \\dfrac{${v}}{${v}(${v} - ${a})} - \\dfrac{${v} - ${a}}{${v}(${v} - ${a})} \\quad \\text{（通分母為 } ${v}(${v} - ${a}) \\text{）}`,
+          `&= \\dfrac{${v} - (${v} - ${a})}{${v}(${v} - ${a})} = \\dfrac{${v} - ${v} + ${a}}{${v}(${v} - ${a})}`,
+          `&= ${answerLatex}`
+        ];
+      }
+
+      return {
+        id: 'extra',
+        numLabel: 'Extra (2)：',
+        marks: 2,
+        isExtra: true,
+        hint: '異分母分式加減',
+        problemLatex,
+        steps,
+        answerLatex
+      };
+    }
+
+    // ------------------------------------------------------------
+    // Application State & Rendering
+    // ------------------------------------------------------------
+    const state = {
+      questions: {
+        q1: null,
+        q2: null,
+        q3: null,
+        q4: null,
+        q5: null,
+        extra: null
+      },
+      expanded: {
+        q1: false,
+        q2: false,
+        q3: false,
+        q4: false,
+        q5: false,
+        extra: false
+      }
+    };
+
+    const generators = {
+      q1: generateQ1,
+      q2: generateQ2,
+      q3: generateQ3,
+      q4: generateQ4,
+      q5: generateQ5,
+      extra: generateExtra
+    };
+
+    function generateAllQuestions() {
+      Object.keys(generators).forEach(key => {
+        state.questions[key] = generators[key]();
+      });
+    }
+
+    function renderKaTeX(targetEl = document.body) {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(targetEl, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '\\[', right: '\\]', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function createCardHTML(q) {
+      const isExpanded = state.expanded[q.id];
+      const solutionHiddenClass = isExpanded ? '' : 'hidden';
+
+      const stepsAligned = `$$\\begin{aligned}${q.steps.join(' \\\\ ')}\\end{aligned}$$`;
+
+      if (q.isExtra) {
+        return `
+          <article id="card-${q.id}" class="q-card extra-card bg-white border border-slate-200 rounded-2xl shadow-sm p-5 transition hover:border-indigo-200">
+            <!-- Screen Header Bar -->
+            <div class="no-print flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-base text-slate-900">${q.numLabel}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="regenerateSingle('${q.id}')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition cursor-pointer"
+                  title="重新產生此題"
+                >
+                  🔄 換一題
+                </button>
+                <button
+                  type="button"
+                  onclick="toggleSingleSolution('${q.id}')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${isExpanded ? 'bg-indigo-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} transition cursor-pointer"
+                >
+                  ${isExpanded ? '隱藏詳解' : '詳解'}
+                </button>
+              </div>
+            </div>
+
+            <!-- Question Expression -->
+            <div class="question-math text-slate-900 py-1">
+              <span class="hidden print:inline font-bold mr-1">${q.numLabel} 化簡</span>
+              <span class="no-print text-sm font-medium text-slate-500 mr-2">化簡</span>
+              $${q.problemLatex}$
+            </div>
+
+            <!-- Screen Working Box -->
+            <div class="working-box no-print mt-3 h-24 rounded-xl border border-dashed border-slate-300 flex items-end justify-end p-2.5">
+              <span class="text-[11px] text-slate-400 select-none">作答區（${q.marks} 分）</span>
+            </div>
+
+            <!-- Collapsible Step-by-Step Solution -->
+            <div id="sol-${q.id}" class="solution-box ${solutionHiddenClass} mt-4 p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-sm text-slate-800">
+              <div class="font-bold text-indigo-900 mb-1 flex items-center justify-between">
+                <span>題解步驟：</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-white text-indigo-700 border border-indigo-200">
+                  答案：$${q.answerLatex}$
+                </span>
+              </div>
+              <div class="overflow-x-auto">
+                ${stepsAligned}
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      // Standard Core Question Card (Q1 - Q5)
+      return `
+        <article id="card-${q.id}" class="q-card bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden transition hover:border-indigo-200">
+          <!-- Print-only Left Number Column -->
+          <div class="q-num-col hidden print:block">${q.numLabel}</div>
+
+          <!-- Main Body -->
+          <div class="q-body-col p-5">
+            <!-- Screen Top Meta Row -->
+            <div class="no-print flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white font-bold text-sm">
+                  ${q.numLabel.replace('.', '')}
+                </span>
+                <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
+                  ${q.marks} 分
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="regenerateSingle('${q.id}')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition cursor-pointer"
+                  title="重新產生此題"
+                >
+                  🔄 換一題
+                </button>
+                <button
+                  type="button"
+                  onclick="toggleSingleSolution('${q.id}')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${isExpanded ? 'bg-indigo-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} transition cursor-pointer"
+                >
+                  ${isExpanded ? '隱藏詳解' : '詳解'}
+                </button>
+              </div>
+            </div>
+
+            <!-- Question Expression -->
+            <div class="question-math text-slate-900 py-1">
+              $${q.problemLatex}$
+            </div>
+
+            <!-- Screen Working Area -->
+            <div class="working-box no-print mt-4 h-28 rounded-xl border border-dashed border-slate-300 flex items-end justify-end p-2.5">
+              <span class="text-[11px] text-slate-400 select-none">計算步驟區</span>
+            </div>
+
+            <!-- Step-by-Step Solution -->
+            <div id="sol-${q.id}" class="solution-box ${solutionHiddenClass} mt-4 p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-sm text-slate-800">
+              <div class="font-bold text-indigo-900 mb-1 flex items-center justify-between">
+                <span>題解步驟：</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-white text-indigo-700 border border-indigo-200">
+                  答案：$${q.answerLatex}$
+                </span>
+              </div>
+              <div class="overflow-x-auto">
+                ${stepsAligned}
+              </div>
+            </div>
+          </div>
+
+          <!-- Print-only Right Marks Column -->
+          <div class="q-marks-col hidden print:block">${q.marks}</div>
+        </article>
+      `;
+    }
+
+    function renderAllCards() {
+      const colLeft = document.getElementById('col-left');
+      const colRight = document.getElementById('col-right');
+
+      colLeft.innerHTML = ['q1', 'q2', 'q3']
+        .map(id => createCardHTML(state.questions[id]))
+        .join('');
+
+      colRight.innerHTML = ['q4', 'q5', 'extra']
+        .map(id => createCardHTML(state.questions[id]))
+        .join('');
+
+      renderKaTeX();
+    }
+
+    // ------------------------------------------------------------
+    // Interactive Event Handlers
+    // ------------------------------------------------------------
+    window.regenerateSingle = function (id) {
+      if (!generators[id]) return;
+      state.questions[id] = generators[id]();
+      const oldCard = document.getElementById(`card-${id}`);
+      if (oldCard) {
+        oldCard.outerHTML = createCardHTML(state.questions[id]);
+        const newCard = document.getElementById(`card-${id}`);
+        renderKaTeX(newCard);
+      } else {
+        renderAllCards();
+      }
+    };
+
+    window.toggleSingleSolution = function (id) {
+      state.expanded[id] = !state.expanded[id];
+      const oldCard = document.getElementById(`card-${id}`);
+      if (oldCard) {
+        oldCard.outerHTML = createCardHTML(state.questions[id]);
+        const newCard = document.getElementById(`card-${id}`);
+        renderKaTeX(newCard);
+      }
+    };
+
+    document.getElementById('btn-regenerate-all').addEventListener('click', () => {
+      generateAllQuestions();
+      renderAllCards();
+    });
+
+    document.getElementById('btn-toggle-all-solutions').addEventListener('click', () => {
+      const anyHidden = Object.values(state.expanded).some(v => !v);
+      Object.keys(state.expanded).forEach(k => {
+        state.expanded[k] = anyHidden;
+      });
+      renderAllCards();
+    });
+
+    document.getElementById('btn-print-student').addEventListener('click', () => {
+      document.body.classList.remove('print-teacher');
+      document.body.classList.add('print-student');
+      const teacherTag = document.getElementById('print-teacher-tag');
+      if (teacherTag) teacherTag.style.display = 'none';
+      window.print();
+    });
+
+    document.getElementById('btn-print-teacher').addEventListener('click', () => {
+      // Ensure all solutions are expanded for teacher print mode
+      Object.keys(state.expanded).forEach(k => {
+        state.expanded[k] = true;
+      });
+      renderAllCards();
+
+      document.body.classList.remove('print-student');
+      document.body.classList.add('print-teacher');
+      const teacherTag = document.getElementById('print-teacher-tag');
+      if (teacherTag) teacherTag.style.display = 'inline-block';
+
+      // Slight delay to ensure KaTeX finishes rendering expanded solutions before print dialog
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    });
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      generateAllQuestions();
+      renderAllCards();
+      // Fallback re-render once deferred KaTeX scripts finish loading
+      window.addEventListener('load', () => renderKaTeX());
+    });
+  </script>
+</body>
+</html>
