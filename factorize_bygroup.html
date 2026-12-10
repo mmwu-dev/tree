@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>因式分解—分組抽｜工作紙生成器</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp mathematical typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      --page-width: 210mm;
+      --page-min-height: 297mm;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Screen A4 Sheet Simulation */
+    .a4-sheet {
+      width: 100%;
+      max-width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      margin: 0 auto 24px auto;
+      padding: 15mm 18mm 14mm 18mm;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    /* KaTeX adjustments */
+    .katex {
+      font-size: 1.18em;
+    }
+
+    .solution-box .katex {
+      font-size: 1.08em;
+    }
+
+    /* Question list flexible vertical distribution */
+    .questions-container {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .question-item {
+      border-bottom: 1px solid #e2e8f0;
+      padding-top: 10px;
+      padding-bottom: 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      position: relative;
+    }
+
+    .question-item:last-child {
+      border-bottom: none;
+    }
+
+    /* Working area space */
+    .working-space {
+      min-height: 112px;
+      margin-top: 6px;
+      padding-left: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .page-2 .working-space {
+      min-height: 118px;
+    }
+
+    /* Solution styling */
+    .solution-box {
+      color: #1e3a8a;
+      line-height: 1.85;
+      margin-top: 4px;
+    }
+
+    .solution-step {
+      padding: 1px 0;
+    }
+
+    /* Print Styles */
+    @page {
+      size: A4 portrait;
+      margin: 11mm 14mm;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .worksheet-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .a4-sheet {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 273mm !important;
+        height: 273mm !important;
+        margin: 0 !important;
+        padding: 2mm 2mm 2mm 2mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-inside: avoid;
+      }
+
+      .a4-sheet.page-1 {
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .a4-sheet.page-2 {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .question-item {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border-bottom: 1px solid #cbd5e1 !important;
+      }
+
+      .question-item:last-child {
+        border-bottom: none !important;
+      }
+
+      .working-space {
+        min-height: 98px !important;
+      }
+
+      .page-2 .working-space {
+        min-height: 104px !important;
+      }
+
+      .solution-box {
+        color: #1d4ed8 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .teacher-badge {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    /* Responsive adjustments for smaller screens */
+    @media screen and (max-width: 820px) {
+      .a4-sheet {
+        padding: 20px 16px;
+        min-height: auto;
+      }
+      .working-space {
+        min-height: 90px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+
+  <!-- Top Control Bar (Screen Only) -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm mb-6">
+    <div class="max-w-5xl mx-auto px-4 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              因式分解—分組抽（2 頁 A4 列印版）
+            </h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              招式 4：分組（糖痴豆）
+            </span>
+          </div>
+          <p class="text-sm text-slate-600 mt-1">
+            共 9 題分組因式分解練習（涵蓋基本二二配對、提負號、重新排列與高次項分組），支援學生卷與教師解答卷雙模式列印。
+          </p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="btn-regenerate-all"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-white shadow-sm transition cursor-pointer"
+          >
+            <span>🔄</span>
+            <span>重新隨機出題</span>
+          </button>
+
+          <button
+            id="btn-toggle-solutions"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
+          >
+            <span id="toggle-sol-icon">👁️</span>
+            <span id="toggle-sol-text">顯示詳細題解</span>
+          </button>
+
+          <button
+            id="btn-print-student"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-sm transition cursor-pointer"
+          >
+            <span>🖨️</span>
+            <span>列印學生卷</span>
+          </button>
+
+          <button
+            id="btn-print-teacher"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white shadow-sm transition cursor-pointer"
+          >
+            <span>📋</span>
+            <span>列印教師解答卷</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Worksheet Pages Container -->
+  <main class="worksheet-wrapper px-3 sm:px-6">
+
+    <!-- PAGE 1 (Questions 1 to 4) -->
+    <section class="a4-sheet page-1" aria-label="第 1 頁">
+      <div>
+        <!-- Page 1 Header -->
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-3 border-b-2 border-slate-900">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-black tracking-wide text-slate-900">
+              因式分解—分組抽
+            </h2>
+            <div id="teacher-badge-p1" class="teacher-badge hidden mt-2">
+              <span class="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-400">
+                教師解答卷（附詳細步驟）
+              </span>
+            </div>
+          </div>
+
+          <!-- Student Info Grid -->
+          <div class="grid grid-cols-2 gap-x-5 gap-y-2 text-sm text-slate-800 pt-0.5">
+            <div class="whitespace-nowrap">
+              姓名：<span class="inline-block w-28 border-b border-slate-700"></span>
+            </div>
+            <div class="whitespace-nowrap">
+              班別：<span class="inline-block w-24 border-b border-slate-700"></span>
+            </div>
+            <div class="whitespace-nowrap">
+              學號：<span class="inline-block w-28 border-b border-slate-700"></span>
+            </div>
+            <div class="whitespace-nowrap">
+              繳交日期：<span class="inline-block w-20 border-b border-slate-700"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Instruction Line -->
+        <div class="mt-3 mb-1 text-base font-bold text-slate-900">
+          因式分解下列各式：
+        </div>
+      </div>
+
+      <!-- Questions 1 - 4 Container -->
+      <div id="page1-questions" class="questions-container"></div>
+
+      <!-- Page 1 Footer -->
+      <footer class="pt-2 text-center text-xs text-slate-500 font-medium">
+        第 1 頁，共 2 頁
+      </footer>
+    </section>
+
+    <!-- PAGE 2 (Questions 5 to 9) -->
+    <section class="a4-sheet page-2" aria-label="第 2 頁">
+      <!-- Optional subtle teacher badge on page 2 when teacher mode is active -->
+      <div id="teacher-header-p2" class="hidden pb-1.5 mb-1 border-b border-slate-300 flex justify-between items-center">
+        <span class="text-xs font-bold text-slate-600">因式分解—分組抽</span>
+        <span class="teacher-badge inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-400">
+          教師解答卷（附詳細步驟）
+        </span>
+      </div>
+
+      <!-- Questions 5 - 9 Container -->
+      <div id="page2-questions" class="questions-container"></div>
+
+      <!-- Page 2 Footer -->
+      <footer class="pt-2 text-center text-xs text-slate-500 font-medium">
+        第 2 頁，共 2 頁
+      </footer>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * Utility helpers for algebraic expression formatting & random generation
+     */
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a;
+    }
+
+    /**
+     * Pick n distinct variable letters from a clean pool
+     */
+    function pickDistinctVars(n, pool = ['a', 'b', 'c', 'd', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'u', 'v', 'w', 'x', 'y']) {
+      const copy = [...pool];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, n);
+    }
+
+    /**
+     * Format a polynomial expression from an array of term objects:
+     * Each term: { coeff: number, body: string }
+     * Example: [{ coeff: 1, body: 'm' }, { coeff: 3, body: '' }] -> "m + 3"
+     */
+    function formatPoly(terms) {
+      let out = '';
+      terms.forEach((term, idx) => {
+        const c = term.coeff;
+        const body = term.body || '';
+        if (c === 0) return;
+
+        const absC = Math.abs(c);
+        const sign = c < 0 ? '-' : '+';
+        const coeffStr = (absC === 1 && body !== '') ? '' : String(absC);
+        const core = coeffStr + body;
+
+        if (idx === 0) {
+          out += (c < 0 ? '-' : '') + core;
+        } else {
+          out += ` ${sign} ${core}`;
+        }
+      });
+      return out || '0';
+    }
+
+    /**
+     * Format a leading factor before parentheses:
+     * e.g., coeff = 1, body = '' -> ''
+     *       coeff = -1, body = '' -> '-'
+     *       coeff = 3, body = 'b' -> '3b'
+     *       coeff = -3, body = 'b' -> '-3b'
+     */
+    function formatOuterFactor(coeff, body = '', isFirst = true) {
+      const absC = Math.abs(coeff);
+      const coeffStr = (absC === 1 && body !== '') ? '' : String(absC);
+      const core = coeffStr + body;
+      if (isFirst) {
+        return (coeff < 0 ? '-' : '') + core;
+      } else {
+        return (coeff < 0 ? ' - ' : ' + ') + core;
+      }
+    }
+
+    /**
+     * Canonical alphabetical product of two single-letter variables
+     */
+    function mulVars(v1, v2) {
+      return [v1, v2].sort().join('');
+    }
+
+    /**
+     * 9 Distinct Question Archetypes matching 【Ws】BW(分組抽).pdf
+     */
+    const generators = [
+      // Q1: Pattern of m + 3 + mn + 3n = (m + 3) + n(m + 3) = (m + 3)(1 + n)
+      function genQ1() {
+        const [u, v] = pickDistinctVars(2, ['m', 'n', 'p', 'q', 'x', 'y', 'a', 'b', 'h', 'k']);
+        const c = randInt(2, 9);
+        const uv = mulVars(u, v);
+
+        const prompt = formatPoly([
+          { coeff: 1, body: u },
+          { coeff: c, body: '' },
+          { coeff: 1, body: uv },
+          { coeff: c, body: v }
+        ]);
+
+        const binomial = `${u} + ${c}`;
+        const step1 = `(${binomial}) + ${v}(${binomial})`;
+        const step2 = `(${binomial})(1 + ${v})`;
+
+        return { prompt, steps: [step1, step2] };
+      },
+
+      // Q2: Pattern of ab - ac + b - c = a(b - c) + (b - c) = (b - c)(a + 1)
+      function genQ2() {
+        const [u, v, w] = pickDistinctVars(3, ['a', 'b', 'c', 'd', 'm', 'n', 'p', 'q', 'x', 'y']);
+        const uv = mulVars(u, v);
+        const uw = mulVars(u, w);
+
+        const prompt = formatPoly([
+          { coeff: 1, body: uv },
+          { coeff: -1, body: uw },
+          { coeff: 1, body: v },
+          { coeff: -1, body: w }
+        ]);
+
+        const binomial = `${v} - ${w}`;
+        const step1 = `${u}(${binomial}) + (${binomial})`;
+        const step2 = `(${binomial})(${u} + 1)`;
+
+        return { prompt, steps: [step1, step2] };
+      },
+
+      // Q3: Pattern of x + cx + y + cy = x(1 + c) + y(1 + c) = (1 + c)(x + y)
+      function genQ3() {
+        const [x, y, c] = pickDistinctVars(3, ['a', 'b', 'c', 'd', 'h', 'k', 'm', 'n', 'p', 'q', 'x', 'y']);
+        const cx = mulVars(c, x);
+        const cy = mulVars(c, y);
+        const useMinus = Math.random() < 0.35;
+
+        if (!useMinus) {
+          const prompt = formatPoly([
+            { coeff: 1, body: x },
+            { coeff: 1, body: cx },
+            { coeff: 1, body: y },
+            { coeff: 1, body: cy }
+          ]);
+          const binomial = `1 + ${c}`;
+          return {
+            prompt,
+            steps: [
+              `${x}(${binomial}) + ${y}(${binomial})`,
+              `(${binomial})(${x} + ${y})`
+            ]
+          };
+        } else {
+          // Variant with sign: x - cx + y - cy = (1 - c)(x + y)
+          const prompt = formatPoly([
+            { coeff: 1, body: x },
+            { coeff: -1, body: cx },
+            { coeff: 1, body: y },
+            { coeff: -1, body: cy }
+          ]);
+          const binomial = `1 - ${c}`;
+          return {
+            prompt,
+            steps: [
+              `${x}(${binomial}) + ${y}(${binomial})`,
+              `(${binomial})(${x} + ${y})`
+            ]
+          };
+        }
+      },
+
+      // Q4: Pattern of ah - 2a + bh - 2b = a(h - 2) + b(h - 2) = (h - 2)(a + b)
+      // Also includes sign variant: ah - 2a - bh + 2b = a(h - 2) - b(h - 2) = (h - 2)(a - b)
+      function genQ4() {
+        const [a, b, h] = pickDistinctVars(3, ['a', 'b', 'c', 'd', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'x', 'y']);
+        const k = randInt(2, 9);
+        const ah = mulVars(a, h);
+        const bh = mulVars(b, h);
+        const negSecond = Math.random() < 0.45;
+
+        const prompt = formatPoly([
+          { coeff: 1, body: ah },
+          { coeff: -k, body: a },
+          { coeff: negSecond ? -1 : 1, body: bh },
+          { coeff: negSecond ? k : -k, body: b }
+        ]);
+
+        const binomial = `${h} - ${k}`;
+        const step1 = `${a}(${binomial}) ${negSecond ? '-' : '+'} ${b}(${binomial})`;
+        const step2 = `(${binomial})(${a} ${negSecond ? '-' : '+'} ${b})`;
+
+        return { prompt, steps: [step1, step2] };
+      },
+
+      // Q5: Pattern of pr - kr + 9p - 9k = r(p - k) + 9(p - k) = (p - k)(r + 9)
+      function genQ5() {
+        const [p, k, r] = pickDistinctVars(3, ['a', 'b', 'c', 'd', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'u', 'v', 'x', 'y']);
+        const c = randInt(2, 9);
+        const pr = mulVars(p, r);
+        const kr = mulVars(k, r);
+        const negSecond = Math.random() < 0.4;
+
+        const prompt = formatPoly([
+          { coeff: 1, body: pr },
+          { coeff: -1, body: kr },
+          { coeff: negSecond ? -c : c, body: p },
+          { coeff: negSecond ? c : -c, body: k }
+        ]);
+
+        const binomial = `${p} - ${k}`;
+        const step1 = `${r}(${binomial}) ${negSecond ? '-' : '+'} ${c}(${binomial})`;
+        const step2 = `(${binomial})(${r} ${negSecond ? '-' : '+'} ${c})`;
+
+        return { prompt, steps: [step1, step2] };
+      },
+
+      // Q6: Pattern of 4r - 16 + rd - 4d = 4(r - 4) + d(r - 4) = (r - 4)(4 + d)
+      function genQ6() {
+        const [r, d] = pickDistinctVars(2, ['a', 'b', 'c', 'd', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'x', 'y']);
+        const a = randInt(2, 7);
+        const b = randInt(2, 7);
+        const rd = mulVars(r, d);
+        const usePlus = Math.random() < 0.35;
+
+        const prompt = formatPoly([
+          { coeff: a, body: r },
+          { coeff: usePlus ? a * b : -a * b, body: '' },
+          { coeff: 1, body: rd },
+          { coeff: usePlus ? b : -b, body: d }
+        ]);
+
+        const binomial = `${r} ${usePlus ? '+' : '-'} ${b}`;
+        const step1 = `${a}(${binomial}) + ${d}(${binomial})`;
+        const step2 = `(${binomial})(${a} + ${d})`;
+
+        return { prompt, steps: [step1, step2] };
+      },
+
+      // Q7: Rearrangement + squared term:
+      // Target product: (p*u + q*v)(r*u - s) = p*r*u^2 - p*s*u + q*r*uv - q*s*v
+      // Scrambled order: p*r*u^2 - q*s*v - p*s*u + q*r*uv
+      function genQ7() {
+        const [u, v] = pickDistinctVars(2, ['a', 'b', 'h', 'k', 'm', 'n', 'p', 'q', 'x', 'y']);
+        const uv = mulVars(u, v);
+
+        let p, q, r, s;
+        do {
+          p = randInt(2, 5);
+          q = randInt(2, 5);
+        } while (gcd(p, q) !== 1);
+
+        do {
+          r = randInt(2, 5);
+          s = randInt(2, 5);
+        } while (gcd(r, s) !== 1 || (p === r && q === s));
+
+        // Scrambled prompt: p*r*u^2 - q*s*v - p*s*u + q*r*uv
+        const prompt = formatPoly([
+          { coeff: p * r, body: `${u}^2` },
+          { coeff: -q * s, body: v },
+          { coeff: -p * s, body: u },
+          { coeff: q * r, body: uv }
+        ]);
+
+        // Step 1: Rearrange terms: p*r*u^2 + q*r*uv - p*s*u - q*s*v
+        const step1 = formatPoly([
+          { coeff: p * r, body: `${u}^2` },
+          { coeff: q * r, body: uv },
+          { coeff: -p * s, body: u },
+          { coeff: -q * s, body: v }
+        ]);
+
+        const binomial = `${p}${u} + ${q}${v}`;
+        // Step 2: Factor each pair: r*u(p*u + q*v) - s(p*u + q*v)
+        const step2 = `${r}${u}(${binomial}) - ${s}(${binomial})`;
+        // Step 3: Final product: (p*u + q*v)(r*u - s)
+        const step3 = `(${binomial})(${r}${u} - ${s})`;
+
+        return { prompt, steps: [step1, step2, step3] };
+      },
+
+      // Q8: Pattern of 6ac - 15bd - 9bc + 10ad
+      // Target product: (p*a - q*b)(r*c + s*d) = p*r*ac + p*s*ad - q*r*bc - q*s*bd
+      // Scrambled order: p*r*ac - q*s*bd - q*r*bc + p*s*ad
+      function genQ8() {
+        const [a, b, c, d] = pickDistinctVars(4, ['a', 'b', 'c', 'd', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'u', 'v', 'x', 'y']);
+        const ac = mulVars(a, c);
+        const ad = mulVars(a, d);
+        const bc = mulVars(b, c);
+        const bd = mulVars(b, d);
+
+        let p, q, r, s;
+        do {
+          p = randInt(2, 5);
+          q = randInt(2, 5);
+        } while (gcd(p, q) !== 1);
+
+        do {
+          r = randInt(2, 5);
+          s = randInt(2, 5);
+        } while (gcd(r, s) !== 1);
+
+        // Scrambled prompt: p*r*ac - q*s*bd - q*r*bc + p*s*ad
+        const prompt = formatPoly([
+          { coeff: p * r, body: ac },
+          { coeff: -q * s, body: bd },
+          { coeff: -q * r, body: bc },
+          { coeff: p * s, body: ad }
+        ]);
+
+        // Step 1: Rearrange: p*r*ac + p*s*ad - q*r*bc - q*s*bd
+        const step1 = formatPoly([
+          { coeff: p * r, body: ac },
+          { coeff: p * s, body: ad },
+          { coeff: -q * r, body: bc },
+          { coeff: -q * s, body: bd }
+        ]);
+
+        const binomial = `${r}${c} + ${s}${d}`;
+        const step2 = `${p}${a}(${binomial}) - ${q}${b}(${binomial})`;
+        const step3 = `(${binomial})(${p}${a} - ${q}${b})`;
+
+        return { prompt, steps: [step1, step2, step3] };
+      },
+
+      // Q9: Higher-degree terms with rearrangement:
+      // Target product: (a*x - b*y)(c*x + d*y^2) = a*c*x^2 + a*d*xy^2 - b*c*xy - b*d*y^3
+      // Scrambled order: a*d*xy^2 - b*c*xy + a*c*x^2 - b*d*y^3
+      function genQ9() {
+        const [x, y] = pickDistinctVars(2, ['a', 'b', 'm', 'n', 'p', 'q', 'u', 'v', 'x', 'y']);
+        // Keep variable order consistent as x and y in terms
+        let a, b, c, d;
+        do {
+          a = randInt(1, 3);
+          b = randInt(1, 3);
+        } while (gcd(a, b) !== 1);
+
+        do {
+          c = randInt(1, 4);
+          d = randInt(1, 3);
+        } while (gcd(c, d) !== 1 || (a === 1 && b === 1 && c === 1 && d === 1));
+
+        // Scrambled prompt: a*d*xy^2 - b*c*xy + a*c*x^2 - b*d*y^3
+        const prompt = formatPoly([
+          { coeff: a * d, body: `${x}${y}^2` },
+          { coeff: -b * c, body: `${x}${y}` },
+          { coeff: a * c, body: `${x}^2` },
+          { coeff: -b * d, body: `${y}^3` }
+        ]);
+
+        // Step 1: Rearrange: a*c*x^2 - b*c*xy + a*d*xy^2 - b*d*y^3
+        const step1 = formatPoly([
+          { coeff: a * c, body: `${x}^2` },
+          { coeff: -b * c, body: `${x}${y}` },
+          { coeff: a * d, body: `${x}${y}^2` },
+          { coeff: -b * d, body: `${y}^3` }
+        ]);
+
+        const binomial = formatPoly([
+          { coeff: a, body: x },
+          { coeff: -b, body: y }
+        ]);
+
+        const factor1 = formatOuterFactor(c, x, true);
+        const factor2 = formatOuterFactor(d, `${y}^2`, false);
+
+        const step2 = `${factor1}(${binomial})${factor2}(${binomial})`;
+
+        const secondBinomial = formatPoly([
+          { coeff: c, body: x },
+          { coeff: d, body: `${y}^2` }
+        ]);
+
+        const step3 = `(${binomial})(${secondBinomial})`;
+
+        return { prompt, steps: [step1, step2, step3] };
+      }
+    ];
+
+    /**
+     * Application State
+     */
+    const state = {
+      questions: [],
+      showSolutions: false,
+      isTeacherBadgeVisible: false
+    };
+
+    /**
+     * Generate all 9 questions
+     */
+    function generateAllQuestions() {
+      state.questions = generators.map((fn) => fn());
+    }
+
+    /**
+     * Regenerate a single question by 0-based index
+     */
+    function regenerateSingleQuestion(index) {
+      if (index >= 0 && index < generators.length) {
+        state.questions[index] = generators[index]();
+        renderWorksheet();
+      }
+    }
+
+    /**
+     * Render a single question DOM card (no difficulty tags or type labels!)
+     */
+    function createQuestionElement(qObj, index) {
+      const qNum = index + 1;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'question-item group';
+
+      // Top row: Number + Expression on left, subtle screen-only reroll button on right
+      const topRow = document.createElement('div');
+      topRow.className = 'flex items-baseline justify-between gap-2';
+
+      const exprContainer = document.createElement('div');
+      exprContainer.className = 'flex items-baseline gap-2.5 text-slate-900';
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'font-bold text-base sm:text-lg min-w-[22px] select-none';
+      numSpan.textContent = `${qNum}.`;
+
+      const mathSpan = document.createElement('div');
+      mathSpan.className = 'text-base sm:text-lg font-medium';
+      mathSpan.textContent = `\\(${qObj.prompt}\\)`;
+
+      exprContainer.appendChild(numSpan);
+      exprContainer.appendChild(mathSpan);
+      topRow.appendChild(exprContainer);
+
+      // Subtle per-question reroll button (screen-only)
+      const rerollBtn = document.createElement('button');
+      rerollBtn.type = 'button';
+      rerollBtn.title = '重新隨機生成此題';
+      rerollBtn.className = 'no-print opacity-60 hover:opacity-100 focus:opacity-100 inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition cursor-pointer';
+      rerollBtn.innerHTML = '<span>↻</span><span>換一題</span>';
+      rerollBtn.addEventListener('click', () => regenerateSingleQuestion(index));
+      topRow.appendChild(rerollBtn);
+
+      wrapper.appendChild(topRow);
+
+      // Working space & conditional step-by-step solution
+      const workingArea = document.createElement('div');
+      workingArea.className = 'working-space';
+
+      if (state.showSolutions) {
+        const solBox = document.createElement('div');
+        solBox.className = 'solution-box';
+
+        qObj.steps.forEach((stepLatex) => {
+          const stepDiv = document.createElement('div');
+          stepDiv.className = 'solution-step';
+          stepDiv.textContent = `\\(= ${stepLatex}\\)`;
+          solBox.appendChild(stepDiv);
+        });
+
+        workingArea.appendChild(solBox);
+      }
+
+      wrapper.appendChild(workingArea);
+      return wrapper;
+    }
+
+    /**
+     * Render both pages and trigger KaTeX auto-render
+     */
+    function renderWorksheet() {
+      const p1Container = document.getElementById('page1-questions');
+      const p2Container = document.getElementById('page2-questions');
+
+      p1Container.innerHTML = '';
+      p2Container.innerHTML = '';
+
+      // Questions 1 to 4 on Page 1
+      for (let i = 0; i < 4; i++) {
+        p1Container.appendChild(createQuestionElement(state.questions[i], i));
+      }
+
+      // Questions 5 to 9 on Page 2
+      for (let i = 4; i < 9; i++) {
+        p2Container.appendChild(createQuestionElement(state.questions[i], i));
+      }
+
+      // Update toggle button UI
+      const toggleIcon = document.getElementById('toggle-sol-icon');
+      const toggleText = document.getElementById('toggle-sol-text');
+      const toggleBtn = document.getElementById('btn-toggle-solutions');
+
+      if (state.showSolutions) {
+        toggleIcon.textContent = '🙈';
+        toggleText.textContent = '隱藏詳細題解';
+        toggleBtn.classList.remove('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+        toggleBtn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+      } else {
+        toggleIcon.textContent = '👁️';
+        toggleText.textContent = '顯示詳細題解';
+        toggleBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+        toggleBtn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+      }
+
+      // Update teacher badge visibility
+      const badgeP1 = document.getElementById('teacher-badge-p1');
+      const headerP2 = document.getElementById('teacher-header-p2');
+      if (state.isTeacherBadgeVisible) {
+        badgeP1.classList.remove('hidden');
+        headerP2.classList.remove('hidden');
+      } else {
+        badgeP1.classList.add('hidden');
+        headerP2.classList.add('hidden');
+      }
+
+      // Typeset math with KaTeX
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    /**
+     * Print handlers that cleanly switch modes and restore previous state afterward
+     */
+    function handlePrint(mode) {
+      const prevShowSolutions = state.showSolutions;
+      const prevTeacherBadge = state.isTeacherBadgeVisible;
+
+      if (mode === 'student') {
+        state.showSolutions = false;
+        state.isTeacherBadgeVisible = false;
+      } else if (mode === 'teacher') {
+        state.showSolutions = true;
+        state.isTeacherBadgeVisible = true;
+      }
+
+      renderWorksheet();
+
+      // Give KaTeX a brief tick to finish layout before opening print dialog
+      setTimeout(() => {
+        window.print();
+
+        // Restore previous on-screen state after print dialog closes
+        state.showSolutions = prevShowSolutions;
+        state.isTeacherBadgeVisible = prevTeacherBadge;
+        renderWorksheet();
+      }, 120);
+    }
+
+    /**
+     * Initialize event listeners and initial worksheet
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      generateAllQuestions();
+      renderWorksheet();
+
+      document.getElementById('btn-regenerate-all').addEventListener('click', () => {
+        generateAllQuestions();
+        renderWorksheet();
+      });
+
+      document.getElementById('btn-toggle-solutions').addEventListener('click', () => {
+        state.showSolutions = !state.showSolutions;
+        state.isTeacherBadgeVisible = state.showSolutions;
+        renderWorksheet();
+      });
+
+      document.getElementById('btn-print-student').addEventListener('click', () => {
+        handlePrint('student');
+      });
+
+      document.getElementById('btn-print-teacher').addEventListener('click', () => {
+        handlePrint('teacher');
+      });
+    });
+
+    // Ensure KaTeX renders if script loads slightly after DOMContentLoaded
+    window.addEventListener('load', () => {
+      renderWorksheet();
+    });
+  </script>
+</body>
+</html>
