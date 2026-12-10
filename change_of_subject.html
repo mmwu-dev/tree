@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>主項變換 — 互動式隨機數學練習卷</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --a4-width: 210mm;
+      --a4-height: 297mm;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* A4 模擬紙張樣式（螢幕預覽） */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      margin: 24px auto;
+      padding: 14mm 16mm 14mm 16mm;
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-sizing: border-box;
+    }
+
+    /* 手機或窄螢幕水平自適應縮放支援 */
+    @media screen and (max-width: 840px) {
+      .a4-sheet {
+        width: calc(100vw - 16px);
+        min-height: auto;
+        padding: 16px;
+        margin: 12px auto;
+      }
+      .mnemonic-box-desktop {
+        position: static !important;
+        margin-top: 8px;
+        margin-bottom: 12px;
+        width: 100% !important;
+      }
+    }
+
+    /* 題目列表垂直均分滿版 A4 */
+    .questions-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: 6px;
+      padding-bottom: 4px;
+    }
+
+    .question-row {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding-top: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #e2e8f0;
+      position: relative;
+    }
+
+    .question-row:last-child {
+      border-bottom: none;
+    }
+
+    /* 口訣框樣式（完全貼合原版 PDF） */
+    .mnemonic-box {
+      border: 1.5px solid #1e293b;
+      background-color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 4px;
+      line-height: 1.75;
+      font-size: 14.5px;
+      color: #0f172a;
+      box-shadow: 2px 2px 0px rgba(30, 41, 59, 0.1);
+    }
+
+    /* 詳解區樣式 */
+    .solution-panel {
+      margin-top: 10px;
+      padding: 10px 14px;
+      background-color: #f8fafc;
+      border-left: 3.5px solid #2563eb;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.92rem;
+    }
+
+    .katex-display {
+      margin: 0.35em 0 !important;
+    }
+
+    /* =========================================================
+       列印樣式設定 (@media print)
+       ========================================================= */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm 12mm 10mm 12mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #pages-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      /* 學生練習卷模式：嚴格每頁一個 Level 佔滿 1 頁 A4 */
+      body.print-student .a4-sheet {
+        width: 100% !important;
+        height: 275mm !important;
+        min-height: 275mm !important;
+        max-height: 275mm !important;
+        margin: 0 !important;
+        padding: 2mm 2mm 2mm 2mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        overflow: hidden !important;
+      }
+
+      body.print-student .a4-sheet:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+
+      body.print-student .solution-panel {
+        display: none !important;
+      }
+
+      body.print-student .question-row {
+        border-bottom: none !important;
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+      }
+
+      /* 教師解答卷模式：展開所有詳解，每個 Level 獨立分頁起始，避免單題截斷 */
+      body.print-teacher .a4-sheet {
+        width: 100% !important;
+        min-height: 274mm !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 2mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+
+      body.print-teacher .a4-sheet:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+
+      body.print-teacher .solution-panel {
+        display: block !important;
+        background-color: #f8fafc !important;
+        border-left: 3px solid #1d4ed8 !important;
+        padding: 6px 10px !important;
+        margin-top: 6px !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      body.print-teacher .question-row {
+        flex: initial !important;
+        margin-bottom: 10px !important;
+        padding-bottom: 8px !important;
+        border-bottom: 1px dashed #cbd5e1 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      body.print-teacher .questions-container {
+        justify-content: flex-start !important;
+      }
+    }
+  </style>
+</head>
+<body class="print-student">
+
+  <!-- 頂部互動控制列（列印時自動隱藏） -->
+  <header class="no-print sticky top-0 z-50 bg-slate-900 text-white shadow-lg border-b border-slate-700">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 標題與單元快速導航 -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 font-bold text-white text-sm">主</span>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">主項變換互動練習卷</h1>
+            <p class="text-xs text-slate-400">全卷 7 頁 A4 標準結構（共 35 題隨機生成）</p>
+          </div>
+        </div>
+
+        <!-- 頁籤快速跳轉 -->
+        <nav class="hidden lg:flex items-center gap-1 ml-3 bg-slate-800 p-1 rounded-lg border border-slate-700" id="quick-nav">
+          <a href="#page-1" class="px-2.5 py-1 text-xs rounded hover:bg-slate-700 text-slate-200 transition">level 1</a>
+          <a href="#page-2" class="px-2.5 py-1 text-xs rounded hover:bg-slate-700 text-slate-200 transition">level 2</a>
+          <a href="#page-3" class="px-2.5 py-1 text-xs rounded hover:bg-slate-700 text-slate-200 transition">level 3</a>
+          <a href="#page-4" class="px-2.5 py-1 text-xs rounded hover:bg-slate-700 text-slate-200 transition">level 3.5</a>
+          <a href="#page-5" class="px-2.5 py-1 text-xs rounded hover:bg-slate-700 text-slate-200 transition">level 4</a>
+          <a href="#page-6" class="px-2.5 py-1 text-xs rounded hover:bg-slate-700 text-slate-200 transition">level special</a>
+          <a href="#page-7" class="px-2.5 py-1 text-xs rounded hover:bg-slate-700 text-amber-300 font-medium transition">exit-quiz</a>
+        </nav>
+      </div>
+
+      <!-- 操作按鈕群 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-regenerate-all" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs sm:text-sm font-medium shadow transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          全部重新出題
+        </button>
+
+        <button id="btn-toggle-all-solutions" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs sm:text-sm font-medium border border-slate-600 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span id="toggle-all-text">顯示全部詳解</span>
+        </button>
+
+        <div class="h-5 w-px bg-slate-700 hidden sm:block"></div>
+
+        <button id="btn-print-student" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium shadow transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          列印學生練習卷
+        </button>
+
+        <button id="btn-print-teacher" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-medium shadow transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          列印教師解答卷
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 提示訊息框（替代 alert） -->
+  <div id="toast-message" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-800 text-white text-sm px-4 py-2.5 rounded-lg shadow-xl border border-slate-700 transition-opacity duration-300"></div>
+
+  <!-- 7 頁 A4 工作紙主容器 -->
+  <main id="pages-wrapper" class="pb-12"></main>
+
+  <script>
+    /**
+     * =========================================================================
+     * 數學代數化簡與格式化工具函式庫
+     * =========================================================================
+     */
+
+    // 最大公因數 (GCD)
+    function gcd(a, b) {
+      a = Math.abs(Math.round(a));
+      b = Math.abs(Math.round(b));
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a || 1;
+    }
+
+    // 多個數字的最大公因數
+    function gcdArray(arr) {
+      const nonZero = arr.map(v => Math.abs(Math.round(v))).filter(v => v > 0);
+      if (nonZero.length === 0) return 1;
+      return nonZero.reduce((acc, val) => gcd(acc, val));
+    }
+
+    // 隨機整數 [min, max]，可排除特定值
+    function randInt(min, max, exclude = []) {
+      let val;
+      let safety = 0;
+      do {
+        val = Math.floor(Math.random() * (max - min + 1)) + min;
+        safety++;
+      } while (exclude.includes(val) && safety < 200);
+      return val;
+    }
+
+    /**
+     * 將線性組合項陣列格式化為乾淨的 LaTeX 多項式字串
+     * 每項格式：{ c: 數字係數, v: 變數字串 (如 'x', 'xy', '') }
+     */
+    function formatPoly(terms) {
+      const valid = terms.filter(t => t.c !== 0);
+      if (valid.length === 0) return '0';
+
+      return valid.map((t, idx) => {
+        const c = t.c;
+        const v = t.v || '';
+        const absC = Math.abs(c);
+        let coeffStr = '';
+
+        if (v === '') {
+          coeffStr = String(absC);
+        } else {
+          coeffStr = absC === 1 ? '' : String(absC);
+        }
+
+        if (idx === 0) {
+          return (c < 0 ? '-' : '') + coeffStr + v;
+        } else {
+          return (c < 0 ? ' - ' : ' + ') + coeffStr + v;
+        }
+      }).join('');
+    }
+
+    /**
+     * 格式化單一乘數係數（用於括號外，例如 a(...) 或 -a(...)，當 1 時省略）
+     */
+    function formatOuterCoeff(c) {
+      if (c === 1) return '';
+      if (c === -1) return '-';
+      return String(c);
+    }
+
+    /**
+     * 約分並標準化有理分式: Numerator / Denominator
+     * numTerms: [{ c: number, v: string }, ...]
+     * denTerms: [{ c: number, v: string }, ...]
+     * 規則：
+     * 1. 提取所有分子與分母非零係數的最大公因數進行約分。
+     * 2. 若分母首項為負數（或分母全為負號），上下同乘 -1，確保分母首項為正。
+     * 3. 若分母為常數 1，直接返回分子多項式；若為 -1，返回取負後的分子多項式。
+     */
+    function simplifyFraction(numTerms, denTerms) {
+      let num = numTerms.filter(t => t.c !== 0).map(t => ({ ...t }));
+      let den = denTerms.filter(t => t.c !== 0).map(t => ({ ...t }));
+
+      if (num.length === 0) return '0';
+
+      // 若分母第一項係數為負，上下同乘 -1
+      if (den.length > 0 && den[0].c < 0) {
+        num = num.map(t => ({ ...t, c: -t.c }));
+        den = den.map(t => ({ ...t, c: -t.c }));
+      }
+
+      // 計算所有係數的 GCD
+      const allCoeffs = [...num.map(t => t.c), ...den.map(t => t.c)];
+      const g = gcdArray(allCoeffs);
+      if (g > 1) {
+        num = num.map(t => ({ ...t, c: t.c / g }));
+        den = den.map(t => ({ ...t, c: t.c / g }));
+      }
+
+      // 檢查分母是否為純常數 1
+      if (den.length === 1 && den[0].v === '' && den[0].c === 1) {
+        return formatPoly(num);
+      }
+
+      // 若分子僅有一項且為負，而分母為單項正數，可將負號寫在分數前或分子內；維持分子內或標準分式皆清晰
+      const numStr = formatPoly(num);
+      const denStr = formatPoly(den);
+      return `\\dfrac{${numStr}}{${denStr}}`;
+    }
+
+    /**
+     * =========================================================================
+     * 35 道題目獨立隨機生成器（嚴格對應原版 PDF 7 頁結構）
+     * =========================================================================
+     */
+
+    const generators = {
+      // =====================================================================
+      // PAGE 1: level 1 (題號 1 - 5)
+      // =====================================================================
+
+      // Q1: 令 y 成為公式 a(y + bx) = c - dxy 的主項
+      // 原版: 令y成為公式 5(y+8x)=10-xy 的主項
+      p1_q1() {
+        const a = randInt(2, 7);
+        const b = randInt(2, 9);
+        const c = randInt(4, 18);
+        const d = randInt(1, 5); // -dxy
+
+        const lhs = `${a}(${formatPoly([{ c: 1, v: 'y' }, { c: b, v: 'x' }])})`;
+        const rhs = formatPoly([{ c: c, v: '' }, { c: -d, v: 'xy' }]);
+
+        const expandedLhs = formatPoly([{ c: a, v: 'y' }, { c: a * b, v: 'x' }]);
+        const groupedLhs = formatPoly([{ c: a, v: 'y' }, { c: d, v: 'xy' }]);
+        const groupedRhs = formatPoly([{ c: c, v: '' }, { c: -a * b, v: 'x' }]);
+        const factorInner = formatPoly([{ c: a, v: '' }, { c: d, v: 'x' }]);
+
+        const ans = simplifyFraction(
+          [{ c: c, v: '' }, { c: -a * b, v: 'x' }],
+          [{ c: a, v: '' }, { c: d, v: 'x' }]
+        );
+
+        return {
+          promptText: `令 $y$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} ${lhs} &= ${rhs} \\\\[4pt] ${expandedLhs} &= ${rhs} && \\text{【拆】拆括號} \\\\[4pt] ${groupedLhs} &= ${groupedRhs} && \\text{【調】主項一邊} \\\\[4pt] y(${factorInner}) &= ${groupedRhs} && \\text{【抽】抽主項} \\\\[4pt] y &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `y = ${ans}`
+        };
+      },
+
+      // Q2: 令 x 成為公式 a(hx - b) = c(h + dx) 的主項
+      // 原版: 令x成為公式 5(hx-4)=3(h+2x) 的主項
+      p1_q2() {
+        let a, b, c, d;
+        do {
+          a = randInt(2, 7);
+          b = randInt(2, 8);
+          c = randInt(2, 6);
+          d = randInt(2, 6);
+        } while (a === c * d); // 確保 ax - cdx 係數不為 0
+
+        const lhs = `${a}(${formatPoly([{ c: 1, v: 'hx' }, { c: -b, v: '' }])})`;
+        const rhs = `${c}(${formatPoly([{ c: 1, v: 'h' }, { c: d, v: 'x' }])})`;
+
+        const expLhs = formatPoly([{ c: a, v: 'hx' }, { c: -a * b, v: '' }]);
+        const expRhs = formatPoly([{ c: c, v: 'h' }, { c: c * d, v: 'x' }]);
+
+        const grpLhs = formatPoly([{ c: a, v: 'hx' }, { c: -c * d, v: 'x' }]);
+        const grpRhs = formatPoly([{ c: c, v: 'h' }, { c: a * b, v: '' }]);
+        const factorInner = formatPoly([{ c: a, v: 'h' }, { c: -c * d, v: '' }]);
+
+        const ans = simplifyFraction(
+          [{ c: c, v: 'h' }, { c: a * b, v: '' }],
+          [{ c: a, v: 'h' }, { c: -c * d, v: '' }]
+        );
+
+        return {
+          promptText: `令 $x$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} ${lhs} &= ${rhs} \\\\[4pt] ${expLhs} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${grpRhs} && \\text{【調】主項一邊} \\\\[4pt] x(${factorInner}) &= ${grpRhs} && \\text{【抽】抽主項} \\\\[4pt] x &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `x = ${ans}`
+        };
+      },
+
+      // Q3: 令 k 成為公式 a(b - k) = c(d + k) - ek 的主項
+      // 原版: 令k成為公式 4(2-k)=3a(5+k)-2k 的主項
+      p1_q3() {
+        let a, b, c, d, e;
+        do {
+          a = randInt(2, 6);
+          b = randInt(2, 8);
+          c = randInt(2, 5);
+          d = randInt(2, 7);
+          e = randInt(2, 7);
+        } while (-a + e === 0); // 確保 k 的常數係數不為 0
+
+        const lhs = `${a}(${formatPoly([{ c: b, v: '' }, { c: -1, v: 'k' }])})`;
+        const rhs = `${c}a(${formatPoly([{ c: d, v: '' }, { c: 1, v: 'k' }])}) - ${e}k`;
+
+        const expLhs = formatPoly([{ c: a * b, v: '' }, { c: -a, v: 'k' }]);
+        const expRhs = formatPoly([{ c: c * d, v: 'a' }, { c: c, v: 'ak' }, { c: -e, v: 'k' }]);
+
+        // 將 k 調到右邊或左邊（這裡將 k 調到左邊）
+        const kCoeffConst = -a + e;
+        const kCoeffA = -c;
+        const grpLhs = formatPoly([{ c: kCoeffConst, v: 'k' }, { c: kCoeffA, v: 'ak' }]);
+        const grpRhs = formatPoly([{ c: c * d, v: 'a' }, { c: -a * b, v: '' }]);
+        const factorInner = formatPoly([{ c: kCoeffConst, v: '' }, { c: kCoeffA, v: 'a' }]);
+
+        const ans = simplifyFraction(
+          [{ c: c * d, v: 'a' }, { c: -a * b, v: '' }],
+          [{ c: kCoeffConst, v: '' }, { c: kCoeffA, v: 'a' }]
+        );
+
+        return {
+          promptText: `令 $k$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} ${lhs} &= ${rhs} \\\\[4pt] ${expLhs} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${grpRhs} && \\text{【調】主項一邊} \\\\[4pt] k(${factorInner}) &= ${grpRhs} && \\text{【抽】抽主項} \\\\[4pt] k &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `k = ${ans}`
+        };
+      },
+
+      // Q4: 令 n 成為公式 n(a + bx) = c(dn - x) + e 的主項
+      // 原版: 令n成為公式 n(5+8a)=7(bn-a)+6 的主項
+      p1_q4() {
+        const a = randInt(2, 8);
+        const b = randInt(2, 9);
+        const c = randInt(2, 7);
+        const d = randInt(2, 6);
+        const e = randInt(2, 9);
+
+        const lhs = `n(${formatPoly([{ c: a, v: '' }, { c: b, v: 'a' }])})`;
+        const rhs = `${c}(${formatPoly([{ c: 1, v: 'bn' }, { c: -1, v: 'a' }])}) + ${e}`;
+
+        const expLhs = formatPoly([{ c: a, v: 'n' }, { c: b, v: 'an' }]);
+        const expRhs = formatPoly([{ c: c, v: 'bn' }, { c: -c, v: 'a' }, { c: e, v: '' }]);
+
+        const grpLhs = formatPoly([{ c: a, v: 'n' }, { c: b, v: 'an' }, { c: -c, v: 'bn' }]);
+        const grpRhs = formatPoly([{ c: e, v: '' }, { c: -c, v: 'a' }]);
+        const factorInner = formatPoly([{ c: a, v: '' }, { c: b, v: 'a' }, { c: -c, v: 'b' }]);
+
+        const ans = simplifyFraction(
+          [{ c: e, v: '' }, { c: -c, v: 'a' }],
+          [{ c: a, v: '' }, { c: b, v: 'a' }, { c: -c, v: 'b' }]
+        );
+
+        return {
+          promptText: `令 $n$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} ${lhs} &= ${rhs} \\\\[4pt] ${expLhs} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${grpRhs} && \\text{【調】主項一邊} \\\\[4pt] n(${factorInner}) &= ${grpRhs} && \\text{【抽】抽主項} \\\\[4pt] n &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `n = ${ans}`
+        };
+      },
+
+      // Q5: 令 w 成為公式 awx - b(w + cx) = dw - ex + f 的主項
+      // 原版: 令w成為公式 7wx-2(w+4x)=9w-6x+3 的主項
+      p1_q5() {
+        let a, b, c, d, e, f;
+        do {
+          a = randInt(3, 9);
+          b = randInt(2, 5);
+          c = randInt(2, 6);
+          d = randInt(4, 10);
+          e = randInt(2, 9);
+          f = randInt(2, 9);
+        } while (-b - d === 0 || b * c - e === 0);
+
+        const lhs = `${a}wx - ${b}(${formatPoly([{ c: 1, v: 'w' }, { c: c, v: 'x' }])})`;
+        const rhs = formatPoly([{ c: d, v: 'w' }, { c: -e, v: 'x' }, { c: f, v: '' }]);
+
+        const expLhs = formatPoly([{ c: a, v: 'wx' }, { c: -b, v: 'w' }, { c: -b * c, v: 'x' }]);
+        const wConstCoeff = -b - d;
+        const xConstCoeff = b * c - e;
+
+        const grpLhs = formatPoly([{ c: a, v: 'wx' }, { c: wConstCoeff, v: 'w' }]);
+        const grpRhs = formatPoly([{ c: xConstCoeff, v: 'x' }, { c: f, v: '' }]);
+        const factorInner = formatPoly([{ c: a, v: 'x' }, { c: wConstCoeff, v: '' }]);
+
+        const ans = simplifyFraction(
+          [{ c: xConstCoeff, v: 'x' }, { c: f, v: '' }],
+          [{ c: a, v: 'x' }, { c: wConstCoeff, v: '' }]
+        );
+
+        return {
+          promptText: `令 $w$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} ${lhs} &= ${rhs} \\\\[4pt] ${expLhs} &= ${rhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${grpRhs} && \\text{【調】主項一邊} \\\\[4pt] w(${factorInner}) &= ${grpRhs} && \\text{【抽】抽主項} \\\\[4pt] w &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `w = ${ans}`
+        };
+      },
+
+      // =====================================================================
+      // PAGE 2: level 2 (題號 6 - 10)
+      // =====================================================================
+
+      // Q6: 令 a 成為公式 (a + b) / (ca) = dx 的主項
+      // 原版: 令a成為公式 (a+5)/(5a)=3x 的主項
+      p2_q6() {
+        const b = randInt(2, 9);
+        const c = randInt(2, 6);
+        const d = randInt(2, 6);
+
+        const num = formatPoly([{ c: 1, v: 'a' }, { c: b, v: '' }]);
+        const den = `${c}a`;
+        const rhs = `${d}x`;
+
+        const multRhs = `${c * d}ax`;
+        const grpLhs = formatPoly([{ c: 1, v: 'a' }, { c: -c * d, v: 'ax' }]);
+        const factorInner = formatPoly([{ c: 1, v: '' }, { c: -c * d, v: 'x' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -b, v: '' }],
+          [{ c: 1, v: '' }, { c: -c * d, v: 'x' }]
+        );
+
+        return {
+          promptText: `令 $a$ 成為公式 $\\dfrac{${num}}{${den}} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{${den}} &= ${rhs} \\\\[4pt] ${num} &= ${multRhs} && \\text{【乘】通分母} \\\\[4pt] ${grpLhs} &= ${-b} && \\text{【調】主項一邊} \\\\[4pt] a(${factorInner}) &= ${-b} && \\text{【抽】抽主項} \\\\[4pt] a &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `a = ${ans}`
+        };
+      },
+
+      // Q7: 令 y 成為公式 (xy + a) / y = b 的主項
+      // 原版: 令y成為公式 (xy+4)/y=5 的主項。
+      p2_q7() {
+        const a = randInt(2, 9);
+        const b = randInt(2, 8);
+
+        const num = formatPoly([{ c: 1, v: 'xy' }, { c: a, v: '' }]);
+        const rhs = `${b}`;
+
+        const multRhs = `${b}y`;
+        const grpLhs = formatPoly([{ c: 1, v: 'xy' }, { c: -b, v: 'y' }]);
+        const factorInner = formatPoly([{ c: 1, v: 'x' }, { c: -b, v: '' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -a, v: '' }],
+          [{ c: 1, v: 'x' }, { c: -b, v: '' }]
+        );
+
+        return {
+          promptText: `令 $y$ 成為公式 $\\dfrac{${num}}{y} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{y} &= ${rhs} \\\\[4pt] ${num} &= ${multRhs} && \\text{【乘】通分母} \\\\[4pt] ${grpLhs} &= ${-a} && \\text{【調】主項一邊} \\\\[4pt] y(${factorInner}) &= ${-a} && \\text{【抽】抽主項} \\\\[4pt] y &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `y = ${ans}`
+        };
+      },
+
+      // Q8: 令 k 成為公式 (ak + h) / (bk) = ch 的主項
+      // 原版: 令k成為公式 (8k+h)/(3k)=2h 的主項
+      p2_q8() {
+        const a = randInt(3, 9);
+        const b = randInt(2, 5);
+        const c = randInt(2, 5);
+
+        const num = formatPoly([{ c: a, v: 'k' }, { c: 1, v: 'h' }]);
+        const den = `${b}k`;
+        const rhs = `${c}h`;
+
+        const multRhs = `${b * c}hk`;
+        const grpLhs = formatPoly([{ c: a, v: 'k' }, { c: -b * c, v: 'hk' }]);
+        const factorInner = formatPoly([{ c: a, v: '' }, { c: -b * c, v: 'h' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -1, v: 'h' }],
+          [{ c: a, v: '' }, { c: -b * c, v: 'h' }]
+        );
+
+        return {
+          promptText: `令 $k$ 成為公式 $\\dfrac{${num}}{${den}} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{${den}} &= ${rhs} \\\\[4pt] ${num} &= ${multRhs} && \\text{【乘】通分母} \\\\[4pt] ${grpLhs} &= -h && \\text{【調】主項一邊} \\\\[4pt] k(${factorInner}) &= -h && \\text{【抽】抽主項} \\\\[4pt] k &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `k = ${ans}`
+        };
+      },
+
+      // Q9: 令 r 成為公式 (ba + cr) / r = -da 的主項
+      // 原版: 令r成為公式 (2a+3r)/r=-5a 的主項
+      p2_q9() {
+        const b = randInt(2, 7);
+        const c = randInt(2, 7);
+        const d = randInt(2, 7);
+
+        const num = formatPoly([{ c: b, v: 'a' }, { c: c, v: 'r' }]);
+        const rhs = `${-d}a`;
+
+        const multRhs = `${-d}ar`;
+        const grpLhs = formatPoly([{ c: c, v: 'r' }, { c: d, v: 'ar' }]);
+        const factorInner = formatPoly([{ c: c, v: '' }, { c: d, v: 'a' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -b, v: 'a' }],
+          [{ c: c, v: '' }, { c: d, v: 'a' }]
+        );
+
+        return {
+          promptText: `令 $r$ 成為公式 $\\dfrac{${num}}{r} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{r} &= ${rhs} \\\\[4pt] ${num} &= ${multRhs} && \\text{【乘】通分母} \\\\[4pt] ${grpLhs} &= ${-b}a && \\text{【調】主項一邊} \\\\[4pt] r(${factorInner}) &= ${-b}a && \\text{【抽】抽主項} \\\\[4pt] r &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `r = ${ans}`
+        };
+      },
+
+      // Q10: 令 w 成為公式 (aw - by + c) / y = dw 的主項
+      // 原版: 令w成為公式 (2w-3y+5)/y=4w 的主項
+      p2_q10() {
+        const a = randInt(2, 6);
+        const b = randInt(2, 7);
+        const c = randInt(2, 9);
+        const d = randInt(2, 6);
+
+        const num = formatPoly([{ c: a, v: 'w' }, { c: -b, v: 'y' }, { c: c, v: '' }]);
+        const rhs = `${d}w`;
+
+        const multRhs = `${d}wy`;
+        const grpLhs = formatPoly([{ c: a, v: 'w' }, { c: -d, v: 'wy' }]);
+        const grpRhs = formatPoly([{ c: b, v: 'y' }, { c: -c, v: '' }]);
+        const factorInner = formatPoly([{ c: a, v: '' }, { c: -d, v: 'y' }]);
+
+        const ans = simplifyFraction(
+          [{ c: b, v: 'y' }, { c: -c, v: '' }],
+          [{ c: a, v: '' }, { c: -d, v: 'y' }]
+        );
+
+        return {
+          promptText: `令 $w$ 成為公式 $\\dfrac{${num}}{y} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{y} &= ${rhs} \\\\[4pt] ${num} &= ${multRhs} && \\text{【乘】通分母} \\\\[4pt] ${grpLhs} &= ${grpRhs} && \\text{【調】主項一邊} \\\\[4pt] w(${factorInner}) &= ${grpRhs} && \\text{【抽】抽主項} \\\\[4pt] w &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `w = ${ans}`
+        };
+      },
+
+      // =====================================================================
+      // PAGE 3: level 3 (題號 11 - 15)
+      // =====================================================================
+
+      // Q11: 令 a 成為公式 (a + b) / (ca) = dx + e 的主項
+      // 原版: 令a成為公式 (a+4)/(2a)=5x+8 的主項。
+      p3_q11() {
+        const b = randInt(2, 8);
+        const c = randInt(2, 4);
+        const d = randInt(2, 6);
+        const e = randInt(2, 8);
+
+        const num = formatPoly([{ c: 1, v: 'a' }, { c: b, v: '' }]);
+        const den = `${c}a`;
+        const rhs = formatPoly([{ c: d, v: 'x' }, { c: e, v: '' }]);
+
+        const expRhs = formatPoly([{ c: c * d, v: 'ax' }, { c: c * e, v: 'a' }]);
+        const aConstCoeff = 1 - c * e;
+        const grpLhs = formatPoly([{ c: aConstCoeff, v: 'a' }, { c: -c * d, v: 'ax' }]);
+        const factorInner = formatPoly([{ c: aConstCoeff, v: '' }, { c: -c * d, v: 'x' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -b, v: '' }],
+          [{ c: aConstCoeff, v: '' }, { c: -c * d, v: 'x' }]
+        );
+
+        return {
+          promptText: `令 $a$ 成為公式 $\\dfrac{${num}}{${den}} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{${den}} &= ${rhs} \\\\[4pt] ${num} &= ${den}(${rhs}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${-b} && \\text{【調】主項一邊} \\\\[4pt] a(${factorInner}) &= ${-b} && \\text{【抽】抽主項} \\\\[4pt] a &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `a = ${ans}`
+        };
+      },
+
+      // Q12: 令 y 成為公式 (a - xy) / y = b + cx 的主項
+      // 原版: 令y成為公式 (3-xy)/y=5+2x 的主項
+      p3_q12() {
+        const a = randInt(2, 9);
+        const b = randInt(2, 8);
+        const c = randInt(2, 6);
+
+        const num = formatPoly([{ c: a, v: '' }, { c: -1, v: 'xy' }]);
+        const rhs = formatPoly([{ c: b, v: '' }, { c: c, v: 'x' }]);
+
+        const expRhs = formatPoly([{ c: b, v: 'y' }, { c: c, v: 'xy' }]);
+        const xyCoeff = -1 - c;
+        const grpLhs = formatPoly([{ c: xyCoeff, v: 'xy' }, { c: -b, v: 'y' }]);
+        const factorInner = formatPoly([{ c: xyCoeff, v: 'x' }, { c: -b, v: '' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -a, v: '' }],
+          [{ c: xyCoeff, v: 'x' }, { c: -b, v: '' }]
+        );
+
+        return {
+          promptText: `令 $y$ 成為公式 $\\dfrac{${num}}{y} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{y} &= ${rhs} \\\\[4pt] ${num} &= y(${rhs}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${-a} && \\text{【調】主項一邊} \\\\[4pt] y(${factorInner}) &= ${-a} && \\text{【抽】抽主項} \\\\[4pt] y &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `y = ${ans}`
+        };
+      },
+
+      // Q13: 令 k 成為公式 (ak + h) / b = ch + k 的主項
+      // 原版: 令k成為公式 (8k+h)/3=2h+k 的主項
+      p3_q13() {
+        let a, b, c;
+        do {
+          a = randInt(4, 10);
+          b = randInt(2, 5);
+          c = randInt(2, 5);
+        } while (a === b); // 確保 ak - bk 不為 0
+
+        const num = formatPoly([{ c: a, v: 'k' }, { c: 1, v: 'h' }]);
+        const rhs = formatPoly([{ c: c, v: 'h' }, { c: 1, v: 'k' }]);
+
+        const expRhs = formatPoly([{ c: b * c, v: 'h' }, { c: b, v: 'k' }]);
+        const kCoeff = a - b;
+        const hCoeff = b * c - 1;
+
+        const ans = simplifyFraction(
+          [{ c: hCoeff, v: 'h' }],
+          [{ c: kCoeff, v: '' }]
+        );
+
+        return {
+          promptText: `令 $k$ 成為公式 $\\dfrac{${num}}{${b}} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{${b}} &= ${rhs} \\\\[4pt] ${num} &= ${b}(${rhs}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${kCoeff}k &= ${hCoeff}h && \\text{【調】主項一邊} \\\\[4pt] k &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `k = ${ans}`
+        };
+      },
+
+      // Q14: 令 r 成為公式 (ar + b) / r = -c + d*a 的主項
+      // 原版: 令r成為公式 (2r+3)/r=-5+a 的主項
+      p3_q14() {
+        const a = randInt(2, 6);
+        const b = randInt(2, 8);
+        const c = randInt(2, 7);
+
+        const num = formatPoly([{ c: a, v: 'r' }, { c: b, v: '' }]);
+        const rhs = formatPoly([{ c: -c, v: '' }, { c: 1, v: 'a' }]);
+
+        const expRhs = formatPoly([{ c: -c, v: 'r' }, { c: 1, v: 'ar' }]);
+        const rConstCoeff = a + c;
+        const grpLhs = formatPoly([{ c: rConstCoeff, v: 'r' }, { c: -1, v: 'ar' }]);
+        const factorInner = formatPoly([{ c: rConstCoeff, v: '' }, { c: -1, v: 'a' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -b, v: '' }],
+          [{ c: rConstCoeff, v: '' }, { c: -1, v: 'a' }]
+        );
+
+        return {
+          promptText: `令 $r$ 成為公式 $\\dfrac{${num}}{r} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{r} &= ${rhs} \\\\[4pt] ${num} &= r(${rhs}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${-b} && \\text{【調】主項一邊} \\\\[4pt] r(${factorInner}) &= ${-b} && \\text{【抽】抽主項} \\\\[4pt] r &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `r = ${ans}`
+        };
+      },
+
+      // Q15: 令 w 成為公式 (aw + by) / y = cw - d 的主項
+      // 原版: 令w成為公式 (2w+3y)/y=2w-6 的主項
+      p3_q15() {
+        const a = randInt(2, 6);
+        const b = randInt(2, 7);
+        const c = randInt(2, 6);
+        const d = randInt(2, 8);
+
+        const num = formatPoly([{ c: a, v: 'w' }, { c: b, v: 'y' }]);
+        const rhs = formatPoly([{ c: c, v: 'w' }, { c: -d, v: '' }]);
+
+        const expRhs = formatPoly([{ c: c, v: 'wy' }, { c: -d, v: 'y' }]);
+        const grpLhs = formatPoly([{ c: a, v: 'w' }, { c: -c, v: 'wy' }]);
+        const grpRhs = formatPoly([{ c: -b - d, v: 'y' }]);
+        const factorInner = formatPoly([{ c: a, v: '' }, { c: -c, v: 'y' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -b - d, v: 'y' }],
+          [{ c: a, v: '' }, { c: -c, v: 'y' }]
+        );
+
+        return {
+          promptText: `令 $w$ 成為公式 $\\dfrac{${num}}{y} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{y} &= ${rhs} \\\\[4pt] ${num} &= y(${rhs}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${grpRhs} && \\text{【調】主項一邊} \\\\[4pt] w(${factorInner}) &= ${grpRhs} && \\text{【抽】抽主項} \\\\[4pt] w &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `w = ${ans}`
+        };
+      },
+
+      // =====================================================================
+      // PAGE 4: level 3.5 (題號 16 - 20)
+      // =====================================================================
+
+      // Q16: 令 a 成為公式 (a + b) / (ca) + d = ex 的主項
+      // 原版: (a+4)/(2a)+8=5x 令a成為公式的主項
+      p4_q16() {
+        const b = randInt(2, 8);
+        const c = randInt(2, 4);
+        const d = randInt(2, 8);
+        const e = randInt(2, 6);
+
+        const num = formatPoly([{ c: 1, v: 'a' }, { c: b, v: '' }]);
+        const den = `${c}a`;
+        const rhsStep1 = formatPoly([{ c: e, v: 'x' }, { c: -d, v: '' }]);
+
+        const expRhs = formatPoly([{ c: c * e, v: 'ax' }, { c: -c * d, v: 'a' }]);
+        const aConstCoeff = 1 + c * d;
+        const grpLhs = formatPoly([{ c: aConstCoeff, v: 'a' }, { c: -c * e, v: 'ax' }]);
+        const factorInner = formatPoly([{ c: aConstCoeff, v: '' }, { c: -c * e, v: 'x' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -b, v: '' }],
+          [{ c: aConstCoeff, v: '' }, { c: -c * e, v: 'x' }]
+        );
+
+        return {
+          promptText: `令 $a$ 成為公式 $\\dfrac{${num}}{${den}} + ${d} = ${e}x$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{${den}} + ${d} &= ${e}x \\\\[4pt] \\dfrac{${num}}{${den}} &= ${rhsStep1} && \\text{先移常數項} \\\\[4pt] ${num} &= ${den}(${rhsStep1}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${-b} && \\text{【調】主項一邊} \\\\[4pt] a(${factorInner}) &= ${-b} && \\text{【抽】抽主項} \\\\[4pt] a &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `a = ${ans}`
+        };
+      },
+
+      // Q17: 令 y 成為公式 (a - xy) / y + b = cx 的主項
+      // 原版: 令y成為公式 (3-xy)/y+5=2x 的主項
+      p4_q17() {
+        const a = randInt(2, 9);
+        const b = randInt(2, 8);
+        const c = randInt(2, 6);
+
+        const num = formatPoly([{ c: a, v: '' }, { c: -1, v: 'xy' }]);
+        const rhsStep1 = formatPoly([{ c: c, v: 'x' }, { c: -b, v: '' }]);
+
+        const expRhs = formatPoly([{ c: c, v: 'xy' }, { c: -b, v: 'y' }]);
+        const xyCoeff = -1 - c;
+        const grpLhs = formatPoly([{ c: xyCoeff, v: 'xy' }, { c: b, v: 'y' }]);
+        const factorInner = formatPoly([{ c: xyCoeff, v: 'x' }, { c: b, v: '' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -a, v: '' }],
+          [{ c: xyCoeff, v: 'x' }, { c: b, v: '' }]
+        );
+
+        return {
+          promptText: `令 $y$ 成為公式 $\\dfrac{${num}}{y} + ${b} = ${c}x$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{y} + ${b} &= ${c}x \\\\[4pt] \\dfrac{${num}}{y} &= ${rhsStep1} && \\text{先移常數項} \\\\[4pt] ${num} &= y(${rhsStep1}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${-a} && \\text{【調】主項一邊} \\\\[4pt] y(${factorInner}) &= ${-a} && \\text{【抽】抽主項} \\\\[4pt] y &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `y = ${ans}`
+        };
+      },
+
+      // Q18: 令 k 成為公式 (ak + h) / b + k = ch 的主項
+      // 原版: 令k成為公式 (8k+h)/3+k=2h 的主項
+      p4_q18() {
+        const a = randInt(3, 9);
+        const b = randInt(2, 5);
+        const c = randInt(2, 5);
+
+        const num = formatPoly([{ c: a, v: 'k' }, { c: 1, v: 'h' }]);
+        const multAllLhs = formatPoly([{ c: a, v: 'k' }, { c: 1, v: 'h' }, { c: b, v: 'k' }]);
+        const multAllRhs = `${b * c}h`;
+
+        const kCoeff = a + b;
+        const hCoeff = b * c - 1;
+
+        const ans = simplifyFraction(
+          [{ c: hCoeff, v: 'h' }],
+          [{ c: kCoeff, v: '' }]
+        );
+
+        return {
+          promptText: `令 $k$ 成為公式 $\\dfrac{${num}}{${b}} + k = ${c}h$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{${b}} + k &= ${c}h \\\\[4pt] ${multAllLhs} &= ${multAllRhs} && \\text{【乘】全式乘 } ${b} \\\\[4pt] ${kCoeff}k &= ${hCoeff}h && \\text{【調】主項一邊並合併} \\\\[4pt] k &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `k = ${ans}`
+        };
+      },
+
+      // Q19: 令 r 成為公式 (ar - b) / r + c = x 的主項
+      // 原版: (2r-7)/r+5=a 令r成為公式的主項
+      p4_q19() {
+        const a = randInt(2, 6);
+        const b = randInt(2, 9);
+        const c = randInt(2, 8);
+
+        const num = formatPoly([{ c: a, v: 'r' }, { c: -b, v: '' }]);
+        const rhsStep1 = formatPoly([{ c: 1, v: 'a' }, { c: -c, v: '' }]);
+
+        const expRhs = formatPoly([{ c: 1, v: 'ar' }, { c: -c, v: 'r' }]);
+        const rConstCoeff = a + c;
+        const grpLhs = formatPoly([{ c: rConstCoeff, v: 'r' }, { c: -1, v: 'ar' }]);
+        const factorInner = formatPoly([{ c: rConstCoeff, v: '' }, { c: -1, v: 'a' }]);
+
+        const ans = simplifyFraction(
+          [{ c: b, v: '' }],
+          [{ c: rConstCoeff, v: '' }, { c: -1, v: 'a' }]
+        );
+
+        return {
+          promptText: `令 $r$ 成為公式 $\\dfrac{${num}}{r} + ${c} = a$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{r} + ${c} &= a \\\\[4pt] \\dfrac{${num}}{r} &= ${rhsStep1} && \\text{先移常數項} \\\\[4pt] ${num} &= r(${rhsStep1}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${b} && \\text{【調】主項一邊} \\\\[4pt] r(${factorInner}) &= ${b} && \\text{【抽】抽主項} \\\\[4pt] r &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `r = ${ans}`
+        };
+      },
+
+      // Q20: 令 w 成為公式 (aw - by) / y + c = dw 的主項
+      // 原版: (2w-3y)/y+6=2w 令w成為公式的主項
+      p4_q20() {
+        let a, b, c, d;
+        do {
+          a = randInt(2, 6);
+          b = randInt(2, 7);
+          c = randInt(2, 8);
+          d = randInt(2, 6);
+        } while (c - b === 0);
+
+        const num = formatPoly([{ c: a, v: 'w' }, { c: -b, v: 'y' }]);
+        const multAllLhs = formatPoly([{ c: a, v: 'w' }, { c: -b, v: 'y' }, { c: c, v: 'y' }]);
+        const multAllRhs = `${d}wy`;
+
+        const yCoeff = b - c;
+        const grpLhs = formatPoly([{ c: a, v: 'w' }, { c: -d, v: 'wy' }]);
+        const grpRhs = formatPoly([{ c: yCoeff, v: 'y' }]);
+        const factorInner = formatPoly([{ c: a, v: '' }, { c: -d, v: 'y' }]);
+
+        const ans = simplifyFraction(
+          [{ c: yCoeff, v: 'y' }],
+          [{ c: a, v: '' }, { c: -d, v: 'y' }]
+        );
+
+        return {
+          promptText: `令 $w$ 成為公式 $\\dfrac{${num}}{y} + ${c} = ${d}w$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{y} + ${c} &= ${d}w \\\\[4pt] ${multAllLhs} &= ${multAllRhs} && \\text{【乘】全式乘 } y \\\\[4pt] ${grpLhs} &= ${grpRhs} && \\text{【調】主項一邊} \\\\[4pt] w(${factorInner}) &= ${grpRhs} && \\text{【抽】抽主項} \\\\[4pt] w &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `w = ${ans}`
+        };
+      },
+
+      // =====================================================================
+      // PAGE 5: level 4 (題號 21 - 25)
+      // =====================================================================
+
+      // Q21: 令 a 成為公式 (b + a) / (ca) = (dx + e) / f 的主項
+      // 原版: 令a成為公式 (4+a)/(2a)=(5x+1)/3 的主項
+      p5_q21() {
+        let b, c, d, e, f;
+        do {
+          b = randInt(2, 7);
+          c = randInt(2, 4);
+          d = randInt(2, 6);
+          e = randInt(1, 5);
+          f = randInt(3, 7);
+        } while (gcd(c, f) !== 1 || f === c * e);
+
+        const lhsNum = formatPoly([{ c: b, v: '' }, { c: 1, v: 'a' }]);
+        const lhsDen = `${c}a`;
+        const rhsNum = formatPoly([{ c: d, v: 'x' }, { c: e, v: '' }]);
+
+        const expLhs = formatPoly([{ c: b * f, v: '' }, { c: f, v: 'a' }]);
+        const expRhs = formatPoly([{ c: c * d, v: 'ax' }, { c: c * e, v: 'a' }]);
+
+        const aConstCoeff = f - c * e;
+        const grpLhs = formatPoly([{ c: aConstCoeff, v: 'a' }, { c: -c * d, v: 'ax' }]);
+        const factorInner = formatPoly([{ c: aConstCoeff, v: '' }, { c: -c * d, v: 'x' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -b * f, v: '' }],
+          [{ c: aConstCoeff, v: '' }, { c: -c * d, v: 'x' }]
+        );
+
+        return {
+          promptText: `令 $a$ 成為公式 $\\dfrac{${lhsNum}}{${lhsDen}} = \\dfrac{${rhsNum}}{${f}}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${lhsNum}}{${lhsDen}} &= \\dfrac{${rhsNum}}{${f}} \\\\[4pt] ${f}(${lhsNum}) &= ${lhsDen}(${rhsNum}) && \\text{【乘】交叉相乘} \\\\[4pt] ${expLhs} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${-b * f} && \\text{【調】主項一邊} \\\\[4pt] a(${factorInner}) &= ${-b * f} && \\text{【抽】抽主項} \\\\[4pt] a &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `a = ${ans}`
+        };
+      },
+
+      // Q22: 令 y 成為公式 (a - xy) / b = (x - y) / c 的主項
+      // 原版: 令y成為公式 (3-xy)/5=(x-y)/2 的主項
+      p5_q22() {
+        let a, b, c;
+        do {
+          a = randInt(2, 7);
+          b = randInt(3, 7);
+          c = randInt(2, 6);
+        } while (b === c);
+
+        const lhsNum = formatPoly([{ c: a, v: '' }, { c: -1, v: 'xy' }]);
+        const rhsNum = formatPoly([{ c: 1, v: 'x' }, { c: -1, v: 'y' }]);
+
+        const expLhs = formatPoly([{ c: a * c, v: '' }, { c: -c, v: 'xy' }]);
+        const expRhs = formatPoly([{ c: b, v: 'x' }, { c: -b, v: 'y' }]);
+
+        const grpLhs = formatPoly([{ c: b, v: 'y' }, { c: -c, v: 'xy' }]);
+        const grpRhs = formatPoly([{ c: b, v: 'x' }, { c: -a * c, v: '' }]);
+        const factorInner = formatPoly([{ c: b, v: '' }, { c: -c, v: 'x' }]);
+
+        const ans = simplifyFraction(
+          [{ c: b, v: 'x' }, { c: -a * c, v: '' }],
+          [{ c: b, v: '' }, { c: -c, v: 'x' }]
+        );
+
+        return {
+          promptText: `令 $y$ 成為公式 $\\dfrac{${lhsNum}}{${b}} = \\dfrac{${rhsNum}}{${c}}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${lhsNum}}{${b}} &= \\dfrac{${rhsNum}}{${c}} \\\\[4pt] ${c}(${lhsNum}) &= ${b}(${rhsNum}) && \\text{【乘】交叉相乘} \\\\[4pt] ${expLhs} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${grpRhs} && \\text{【調】主項一邊} \\\\[4pt] y(${factorInner}) &= ${grpRhs} && \\text{【抽】抽主項} \\\\[4pt] y &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `y = ${ans}`
+        };
+      },
+
+      // Q23: 令 k 成為公式 (ak + h) / b = (k + ch) / d 的主項
+      // 原版: 令k成為公式 (8k+h)/3=(k+2h)/5 的主項
+      p5_q23() {
+        let a, b, c, d;
+        do {
+          a = randInt(4, 9);
+          b = randInt(2, 5);
+          c = randInt(2, 5);
+          d = randInt(3, 7);
+        } while (b === d || a * d === b || b * c === d);
+
+        const lhsNum = formatPoly([{ c: a, v: 'k' }, { c: 1, v: 'h' }]);
+        const rhsNum = formatPoly([{ c: 1, v: 'k' }, { c: c, v: 'h' }]);
+
+        const expLhs = formatPoly([{ c: a * d, v: 'k' }, { c: d, v: 'h' }]);
+        const expRhs = formatPoly([{ c: b, v: 'k' }, { c: b * c, v: 'h' }]);
+
+        const kCoeff = a * d - b;
+        const hCoeff = b * c - d;
+
+        const ans = simplifyFraction(
+          [{ c: hCoeff, v: 'h' }],
+          [{ c: kCoeff, v: '' }]
+        );
+
+        return {
+          promptText: `令 $k$ 成為公式 $\\dfrac{${lhsNum}}{${b}} = \\dfrac{${rhsNum}}{${d}}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${lhsNum}}{${b}} &= \\dfrac{${rhsNum}}{${d}} \\\\[4pt] ${d}(${lhsNum}) &= ${b}(${rhsNum}) && \\text{【乘】交叉相乘} \\\\[4pt] ${expLhs} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${kCoeff}k &= ${hCoeff}h && \\text{【調】主項一邊並合併} \\\\[4pt] k &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `k = ${ans}`
+        };
+      },
+
+      // Q24: 令 r 成為公式 (b + a) / r = (c + a) / d 的主項
+      // 原版: 令r成為公式 (2+a)/r=(3+a)/5 的主項。
+      p5_q24() {
+        let b, c, d;
+        do {
+          b = randInt(2, 6);
+          c = randInt(2, 7);
+          d = randInt(3, 8);
+        } while (b === c);
+
+        const lhsNum = formatPoly([{ c: b, v: '' }, { c: 1, v: 'a' }]);
+        const rhsNum = formatPoly([{ c: c, v: '' }, { c: 1, v: 'a' }]);
+
+        const expLhs = formatPoly([{ c: b * d, v: '' }, { c: d, v: 'a' }]);
+        const expRhs = formatPoly([{ c: c, v: 'r' }, { c: 1, v: 'ar' }]);
+
+        const factorInner = formatPoly([{ c: c, v: '' }, { c: 1, v: 'a' }]);
+        const ans = simplifyFraction(
+          [{ c: b * d, v: '' }, { c: d, v: 'a' }],
+          [{ c: c, v: '' }, { c: 1, v: 'a' }]
+        );
+
+        return {
+          promptText: `令 $r$ 成為公式 $\\dfrac{${lhsNum}}{r} = \\dfrac{${rhsNum}}{${d}}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${lhsNum}}{r} &= \\dfrac{${rhsNum}}{${d}} \\\\[4pt] ${d}(${lhsNum}) &= r(${rhsNum}) && \\text{【乘】交叉相乘} \\\\[4pt] ${expLhs} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] r(${factorInner}) &= ${expLhs} && \\text{【抽】抽主項} \\\\[4pt] r &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `r = ${ans}`
+        };
+      },
+
+      // Q25: 令 w 成為公式 (a + y) / y = (b - cw) / w 的主項
+      // 原版: 令w成為公式 (3+y)/y=(2-3w)/w 的主項。
+      p5_q25() {
+        const a = randInt(2, 7);
+        const b = randInt(2, 6);
+        const c = randInt(2, 6);
+
+        const lhsNum = formatPoly([{ c: a, v: '' }, { c: 1, v: 'y' }]);
+        const rhsNum = formatPoly([{ c: b, v: '' }, { c: -c, v: 'w' }]);
+
+        const expLhs = formatPoly([{ c: a, v: 'w' }, { c: 1, v: 'wy' }]);
+        const expRhs = formatPoly([{ c: b, v: 'y' }, { c: -c, v: 'wy' }]);
+
+        const wyCoeff = 1 + c;
+        const grpLhs = formatPoly([{ c: a, v: 'w' }, { c: wyCoeff, v: 'wy' }]);
+        const factorInner = formatPoly([{ c: a, v: '' }, { c: wyCoeff, v: 'y' }]);
+
+        const ans = simplifyFraction(
+          [{ c: b, v: 'y' }],
+          [{ c: a, v: '' }, { c: wyCoeff, v: 'y' }]
+        );
+
+        return {
+          promptText: `令 $w$ 成為公式 $\\dfrac{${lhsNum}}{y} = \\dfrac{${rhsNum}}{w}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${lhsNum}}{y} &= \\dfrac{${rhsNum}}{w} \\\\[4pt] w(${lhsNum}) &= y(${rhsNum}) && \\text{【乘】交叉相乘} \\\\[4pt] ${expLhs} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${b}y && \\text{【調】主項一邊} \\\\[4pt] w(${factorInner}) &= ${b}y && \\text{【抽】抽主項} \\\\[4pt] w &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `w = ${ans}`
+        };
+      },
+
+      // =====================================================================
+      // PAGE 6: level special (題號 26 - 30)
+      // =====================================================================
+
+      // Q26: 令 a 成為公式 b / a + c / x = d 的主項
+      // 原版: 令a成為公式 2/a + 5/x = 3 的主項
+      p6_q26() {
+        const b = randInt(2, 7);
+        const c = randInt(2, 8);
+        const d = randInt(2, 6);
+
+        const multAllLhs = formatPoly([{ c: b, v: 'x' }, { c: c, v: 'a' }]);
+        const multAllRhs = `${d}ax`;
+
+        const grpLhs = formatPoly([{ c: c, v: 'a' }, { c: -d, v: 'ax' }]);
+        const factorInner = formatPoly([{ c: c, v: '' }, { c: -d, v: 'x' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -b, v: 'x' }],
+          [{ c: c, v: '' }, { c: -d, v: 'x' }]
+        );
+
+        return {
+          promptText: `令 $a$ 成為公式 $\\dfrac{${b}}{a} + \\dfrac{${c}}{x} = ${d}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${b}}{a} + \\dfrac{${c}}{x} &= ${d} \\\\[4pt] ${multAllLhs} &= ${multAllRhs} && \\text{【乘】全式乘 } ax \\\\[4pt] ${grpLhs} &= ${-b}x && \\text{【調】主項一邊} \\\\[4pt] a(${factorInner}) &= ${-b}x && \\text{【抽】抽主項} \\\\[4pt] a &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `a = ${ans}`
+        };
+      },
+
+      // Q27: 令 y 成為公式 a / y = b + c / x 的主項
+      // 原版: 令y成為公式 3/y = 5 + 2/x 的主項
+      p6_q27() {
+        const a = randInt(2, 7);
+        const b = randInt(2, 7);
+        const c = randInt(2, 6);
+
+        const multAllLhs = `${a}x`;
+        const multAllRhs = formatPoly([{ c: b, v: 'xy' }, { c: c, v: 'y' }]);
+        const factorInner = formatPoly([{ c: b, v: 'x' }, { c: c, v: '' }]);
+
+        const ans = simplifyFraction(
+          [{ c: a, v: 'x' }],
+          [{ c: b, v: 'x' }, { c: c, v: '' }]
+        );
+
+        return {
+          promptText: `令 $y$ 成為公式 $\\dfrac{${a}}{y} = ${b} + \\dfrac{${c}}{x}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${a}}{y} &= ${b} + \\dfrac{${c}}{x} \\\\[4pt] ${multAllLhs} &= ${multAllRhs} && \\text{【乘】全式乘 } xy \\\\[4pt] y(${factorInner}) &= ${multAllLhs} && \\text{【抽】抽主項} \\\\[4pt] y &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `y = ${ans}`
+        };
+      },
+
+      // Q28: 令 k 成為公式 a / k - b / h = c 的主項
+      // 原版: 令k成為公式 8/k - 5/h = 2 的主項
+      p6_q28() {
+        const a = randInt(3, 9);
+        const b = randInt(2, 7);
+        const c = randInt(2, 6);
+
+        const multAllLhs = formatPoly([{ c: a, v: 'h' }, { c: -b, v: 'k' }]);
+        const multAllRhs = `${c}hk`;
+
+        const grpLhs = formatPoly([{ c: -b, v: 'k' }, { c: -c, v: 'hk' }]);
+        const factorInner = formatPoly([{ c: -b, v: '' }, { c: -c, v: 'h' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -a, v: 'h' }],
+          [{ c: -b, v: '' }, { c: -c, v: 'h' }]
+        );
+
+        return {
+          promptText: `令 $k$ 成為公式 $\\dfrac{${a}}{k} - \\dfrac{${b}}{h} = ${c}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${a}}{k} - \\dfrac{${b}}{h} &= ${c} \\\\[4pt] ${multAllLhs} &= ${multAllRhs} && \\text{【乘】全式乘 } hk \\\\[4pt] ${grpLhs} &= ${-a}h && \\text{【調】主項一邊} \\\\[4pt] k(${factorInner}) &= ${-a}h && \\text{【抽】抽主項} \\\\[4pt] k &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `k = ${ans}`
+        };
+      },
+
+      // Q29: 令 r 成為公式 b - c / r = d / a 的主項
+      // 原版: 令r成為公式 3 - 2/r = 5/a 的主項
+      p6_q29() {
+        const b = randInt(2, 7);
+        const c = randInt(2, 7);
+        const d = randInt(2, 8);
+
+        const multAllLhs = formatPoly([{ c: b, v: 'ar' }, { c: -c, v: 'a' }]);
+        const multAllRhs = `${d}r`;
+
+        const grpLhs = formatPoly([{ c: b, v: 'ar' }, { c: -d, v: 'r' }]);
+        const factorInner = formatPoly([{ c: b, v: 'a' }, { c: -d, v: '' }]);
+
+        const ans = simplifyFraction(
+          [{ c: c, v: 'a' }],
+          [{ c: b, v: 'a' }, { c: -d, v: '' }]
+        );
+
+        return {
+          promptText: `令 $r$ 成為公式 $${b} - \\dfrac{${c}}{r} = \\dfrac{${d}}{a}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} ${b} - \\dfrac{${c}}{r} &= \\dfrac{${d}}{a} \\\\[4pt] ${multAllLhs} &= ${multAllRhs} && \\text{【乘】全式乘 } ar \\\\[4pt] ${grpLhs} &= ${c}a && \\text{【調】主項一邊} \\\\[4pt] r(${factorInner}) &= ${c}a && \\text{【抽】抽主項} \\\\[4pt] r &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `r = ${ans}`
+        };
+      },
+
+      // Q30: 令 w 成為公式 a / y + b = -c / w 的主項
+      // 原版: 令w成為公式 3/y + 6 = -2/w 的主項
+      p6_q30() {
+        const a = randInt(2, 7);
+        const b = randInt(2, 8);
+        const c = randInt(2, 7);
+
+        const multAllLhs = formatPoly([{ c: a, v: 'w' }, { c: b, v: 'wy' }]);
+        const multAllRhs = `${-c}y`;
+        const factorInner = formatPoly([{ c: a, v: '' }, { c: b, v: 'y' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -c, v: 'y' }],
+          [{ c: a, v: '' }, { c: b, v: 'y' }]
+        );
+
+        return {
+          promptText: `令 $w$ 成為公式 $\\dfrac{${a}}{y} + ${b} = -\\dfrac{${c}}{w}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${a}}{y} + ${b} &= -\\dfrac{${c}}{w} \\\\[4pt] ${multAllLhs} &= ${multAllRhs} && \\text{【乘】全式乘 } wy \\\\[4pt] w(${factorInner}) &= ${multAllRhs} && \\text{【抽】抽主項} \\\\[4pt] w &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `w = ${ans}`
+        };
+      },
+
+      // =====================================================================
+      // PAGE 7: exit-quiz (題號 1 - 5，無口訣框)
+      // =====================================================================
+
+      // Exit Q1: 令 y 成為公式 a(bx - cy) = d + xy 的主項
+      // 原版: 令y成為公式 6(5x-2y)=9+xy 的主項
+      p7_q1() {
+        const a = randInt(2, 7);
+        const b = randInt(2, 6);
+        const c = randInt(2, 5);
+        const d = randInt(3, 12);
+
+        const lhs = `${a}(${formatPoly([{ c: b, v: 'x' }, { c: -c, v: 'y' }])})`;
+        const rhs = formatPoly([{ c: d, v: '' }, { c: 1, v: 'xy' }]);
+
+        const expLhs = formatPoly([{ c: a * b, v: 'x' }, { c: -a * c, v: 'y' }]);
+        const grpLhs = formatPoly([{ c: -a * c, v: 'y' }, { c: -1, v: 'xy' }]);
+        const grpRhs = formatPoly([{ c: d, v: '' }, { c: -a * b, v: 'x' }]);
+        const factorInner = formatPoly([{ c: -a * c, v: '' }, { c: -1, v: 'x' }]);
+
+        const ans = simplifyFraction(
+          [{ c: d, v: '' }, { c: -a * b, v: 'x' }],
+          [{ c: -a * c, v: '' }, { c: -1, v: 'x' }]
+        );
+
+        return {
+          promptText: `令 $y$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} ${lhs} &= ${rhs} \\\\[4pt] ${expLhs} &= ${rhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${grpRhs} && \\text{【調】主項一邊} \\\\[4pt] y(${factorInner}) &= ${grpRhs} && \\text{【抽】抽主項} \\\\[4pt] y &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `y = ${ans}`
+        };
+      },
+
+      // Exit Q2: 令 r 成為公式 (ba - cr) / d = (r + e) / f 的主項
+      // 原版: 令r成為公式 (5a-4r)/7=(r+4)/2 的主項
+      p7_q2() {
+        let b, c, d, e, f;
+        do {
+          b = randInt(2, 7);
+          c = randInt(2, 6);
+          d = randInt(3, 8);
+          e = randInt(2, 7);
+          f = randInt(2, 5);
+        } while (d === f || gcd(d, f) !== 1);
+
+        const lhsNum = formatPoly([{ c: b, v: 'a' }, { c: -c, v: 'r' }]);
+        const rhsNum = formatPoly([{ c: 1, v: 'r' }, { c: e, v: '' }]);
+
+        const expLhs = formatPoly([{ c: b * f, v: 'a' }, { c: -c * f, v: 'r' }]);
+        const expRhs = formatPoly([{ c: d, v: 'r' }, { c: d * e, v: '' }]);
+
+        const rCoeff = c * f + d;
+        const grpRhs = formatPoly([{ c: b * f, v: 'a' }, { c: -d * e, v: '' }]);
+
+        const ans = simplifyFraction(
+          [{ c: b * f, v: 'a' }, { c: -d * e, v: '' }],
+          [{ c: rCoeff, v: '' }]
+        );
+
+        return {
+          promptText: `令 $r$ 成為公式 $\\dfrac{${lhsNum}}{${d}} = \\dfrac{${rhsNum}}{${f}}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${lhsNum}}{${d}} &= \\dfrac{${rhsNum}}{${f}} \\\\[4pt] ${f}(${lhsNum}) &= ${d}(${rhsNum}) && \\text{【乘】交叉相乘} \\\\[4pt] ${expLhs} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpRhs} &= ${rCoeff}r && \\text{【調】主項一邊} \\\\[4pt] r &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `r = ${ans}`
+        };
+      },
+
+      // Exit Q3: 令 x 成為公式 (a - bxy) / y = c + dx 的主項
+      // 原版: 令x成為公式 (4-2xy)/y=3+4x 的主項
+      p7_q3() {
+        const a = randInt(2, 9);
+        const b = randInt(2, 5);
+        const c = randInt(2, 7);
+        const d = randInt(2, 6);
+
+        const num = formatPoly([{ c: a, v: '' }, { c: -b, v: 'xy' }]);
+        const rhs = formatPoly([{ c: c, v: '' }, { c: d, v: 'x' }]);
+
+        const expRhs = formatPoly([{ c: c, v: 'y' }, { c: d, v: 'xy' }]);
+        const xyCoeff = b + d;
+        const grpLhs = formatPoly([{ c: a, v: '' }, { c: -c, v: 'y' }]);
+        const factorInner = formatPoly([{ c: xyCoeff, v: 'y' }]);
+
+        const ans = simplifyFraction(
+          [{ c: a, v: '' }, { c: -c, v: 'y' }],
+          [{ c: xyCoeff, v: 'y' }]
+        );
+
+        return {
+          promptText: `令 $x$ 成為公式 $\\dfrac{${num}}{y} = ${rhs}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{y} &= ${rhs} \\\\[4pt] ${num} &= y(${rhs}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${grpLhs} &= ${xyCoeff}xy && \\text{【調】主項一邊} \\\\[4pt] x(${factorInner}) &= ${grpLhs} && \\text{【抽】抽主項} \\\\[4pt] x &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `x = ${ans}`
+        };
+      },
+
+      // Exit Q4: 令 h 成為公式 (a + hk) / h - b = k 的主項
+      // 原版: 令h成為公式 (5+hk)/h-2=k 的主項
+      p7_q4() {
+        const a = randInt(2, 9);
+        const b = randInt(2, 7);
+
+        const num = formatPoly([{ c: a, v: '' }, { c: 1, v: 'hk' }]);
+        const rhsStep1 = formatPoly([{ c: 1, v: 'k' }, { c: b, v: '' }]);
+
+        const expRhs = formatPoly([{ c: 1, v: 'hk' }, { c: b, v: 'h' }]);
+        const ans = simplifyFraction(
+          [{ c: a, v: '' }],
+          [{ c: b, v: '' }]
+        );
+
+        return {
+          promptText: `令 $h$ 成為公式 $\\dfrac{${num}}{h} - ${b} = k$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${num}}{h} - ${b} &= k \\\\[4pt] \\dfrac{${num}}{h} &= ${rhsStep1} && \\text{先移常數項} \\\\[4pt] ${num} &= h(${rhsStep1}) && \\text{【乘】通分母} \\\\[4pt] ${num} &= ${expRhs} && \\text{【拆】拆括號} \\\\[4pt] ${a} &= ${b}h && \\text{【調】消去同類項 } hk \\\\[4pt] h &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `h = ${ans}`
+        };
+      },
+
+      // Exit Q5: 令 w 成為公式 b / w + c / a = d 的主項
+      // 原版: 令w成為公式 5/w + 2/a = 6 的主項
+      p7_q5() {
+        const b = randInt(2, 8);
+        const c = randInt(2, 7);
+        const d = randInt(2, 7);
+
+        const multAllLhs = formatPoly([{ c: b, v: 'a' }, { c: c, v: 'w' }]);
+        const multAllRhs = `${d}aw`;
+
+        const grpLhs = formatPoly([{ c: c, v: 'w' }, { c: -d, v: 'aw' }]);
+        const factorInner = formatPoly([{ c: c, v: '' }, { c: -d, v: 'a' }]);
+
+        const ans = simplifyFraction(
+          [{ c: -b, v: 'a' }],
+          [{ c: c, v: '' }, { c: -d, v: 'a' }]
+        );
+
+        return {
+          promptText: `令 $w$ 成為公式 $\\dfrac{${b}}{w} + \\dfrac{${c}}{a} = ${d}$ 的主項。`,
+          steps: [
+            `\\begin{aligned} \\dfrac{${b}}{w} + \\dfrac{${c}}{a} &= ${d} \\\\[4pt] ${multAllLhs} &= ${multAllRhs} && \\text{【乘】全式乘 } aw \\\\[4pt] ${grpLhs} &= ${-b}a && \\text{【調】主項一邊} \\\\[4pt] w(${factorInner}) &= ${-b}a && \\text{【抽】抽主項} \\\\[4pt] w &= ${ans} && \\text{【除】} \\end{aligned}`
+          ],
+          answer: `w = ${ans}`
+        };
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 7 頁結構配置清單（嚴格對應原版 PDF 每頁題號與配置）
+     * =========================================================================
+     */
+    const WORKSHEET_PAGES = [
+      {
+        pageNumber: 1,
+        levelLabel: 'level 1',
+        hasMnemonic: true,
+        questions: [
+          { num: 1, genKey: 'p1_q1' },
+          { num: 2, genKey: 'p1_q2' },
+          { num: 3, genKey: 'p1_q3' },
+          { num: 4, genKey: 'p1_q4' },
+          { num: 5, genKey: 'p1_q5' }
+        ]
+      },
+      {
+        pageNumber: 2,
+        levelLabel: 'level 2',
+        hasMnemonic: true,
+        questions: [
+          { num: 6, genKey: 'p2_q6' },
+          { num: 7, genKey: 'p2_q7' },
+          { num: 8, genKey: 'p2_q8' },
+          { num: 9, genKey: 'p2_q9' },
+          { num: 10, genKey: 'p2_q10' }
+        ]
+      },
+      {
+        pageNumber: 3,
+        levelLabel: 'level 3',
+        hasMnemonic: true,
+        questions: [
+          { num: 11, genKey: 'p3_q11' },
+          { num: 12, genKey: 'p3_q12' },
+          { num: 13, genKey: 'p3_q13' },
+          { num: 14, genKey: 'p3_q14' },
+          { num: 15, genKey: 'p3_q15' }
+        ]
+      },
+      {
+        pageNumber: 4,
+        levelLabel: 'level 3.5',
+        hasMnemonic: true,
+        questions: [
+          { num: 16, genKey: 'p4_q16' },
+          { num: 17, genKey: 'p4_q17' },
+          { num: 18, genKey: 'p4_q18' },
+          { num: 19, genKey: 'p4_q19' },
+          { num: 20, genKey: 'p4_q20' }
+        ]
+      },
+      {
+        pageNumber: 5,
+        levelLabel: 'level 4',
+        hasMnemonic: true,
+        questions: [
+          { num: 21, genKey: 'p5_q21' },
+          { num: 22, genKey: 'p5_q22' },
+          { num: 23, genKey: 'p5_q23' },
+          { num: 24, genKey: 'p5_q24' },
+          { num: 25, genKey: 'p5_q25' }
+        ]
+      },
+      {
+        pageNumber: 6,
+        levelLabel: 'level special',
+        hasMnemonic: true,
+        questions: [
+          { num: 26, genKey: 'p6_q26' },
+          { num: 27, genKey: 'p6_q27' },
+          { num: 28, genKey: 'p6_q28' },
+          { num: 29, genKey: 'p6_q29' },
+          { num: 30, genKey: 'p6_q30' }
+        ]
+      },
+      {
+        pageNumber: 7,
+        levelLabel: 'exit-quiz',
+        hasMnemonic: false,
+        questions: [
+          { num: 1, genKey: 'p7_q1' },
+          { num: 2, genKey: 'p7_q2' },
+          { num: 3, genKey: 'p7_q3' },
+          { num: 4, genKey: 'p7_q4' },
+          { num: 5, genKey: 'p7_q5' }
+        ]
+      }
+    ];
+
+    // 狀態儲存：存放每一頁每一題當前生成的題目物件與詳解展開狀態
+    const worksheetState = [];
+    let allSolutionsVisible = false;
+
+    // 初始化所有頁面與題目資料
+    function initWorksheetData() {
+      worksheetState.length = 0;
+      WORKSHEET_PAGES.forEach(page => {
+        const pageQuestions = page.questions.map(qMeta => ({
+          num: qMeta.num,
+          genKey: qMeta.genKey,
+          data: generators[qMeta.genKey](),
+          showSolution: allSolutionsVisible
+        }));
+        worksheetState.push({
+          ...page,
+          items: pageQuestions
+        });
+      });
+    }
+
+    // 顯示輕量通知（不使用 alert）
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-message');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2200);
+    }
+
+    /**
+     * 將含有 $...$ 的中文混合字串轉換並以 KaTeX 渲染至目標元素
+     */
+    function renderInlineMathText(element, text) {
+      const parts = text.split('$');
+      element.innerHTML = '';
+      parts.forEach((part, index) => {
+        if (index % 2 === 0) {
+          element.appendChild(document.createTextNode(part));
+        } else {
+          const span = document.createElement('span');
+          try {
+            katex.render(part, span, {
+              throwOnError: false,
+              displayMode: false
+            });
+          } catch (err) {
+            span.textContent = part;
+          }
+          element.appendChild(span);
+        }
+      });
+    }
+
+    /**
+     * 渲染純區塊 LaTeX 公式（詳解步驟或最終答案）
+     */
+    function renderBlockMath(element, latex, displayMode = true) {
+      try {
+        katex.render(latex, element, {
+          throwOnError: false,
+          displayMode: displayMode
+        });
+      } catch (err) {
+        element.textContent = latex;
+      }
+    }
+
+    /**
+     * 建立口訣方框 DOM（Page 1 - Page 6 專用，完全維持原版文字與排版）
+     */
+    function createMnemonicBox() {
+      const box = document.createElement('div');
+      box.className = 'mnemonic-box mnemonic-box-desktop shrink-0 select-none';
+      box.innerHTML = `
+        <div class="font-bold text-slate-900 border-b border-slate-300 pb-0.5 mb-1">主項變換口訣:</div>
+        <div>【乘】:通分母</div>
+        <div>【拆】:拆括號</div>
+        <div>【調】:主項一邊</div>
+        <div>【抽】:抽主項</div>
+        <div>【除】。</div>
+      `;
+      return box;
+    }
+
+    /**
+     * 渲染單一題目 DOM 元素
+     */
+    function renderQuestionElement(pageIdx, itemIdx) {
+      const item = worksheetState[pageIdx].items[itemIdx];
+      const row = document.createElement('div');
+      row.className = 'question-row group';
+      row.id = `p${pageIdx + 1}-q${itemIdx + 1}`;
+
+      // 題目頂部列（題號 + 題幹 + 右側操作按鈕）
+      const topBar = document.createElement('div');
+      topBar.className = 'flex items-start justify-between gap-2';
+
+      const promptWrapper = document.createElement('div');
+      promptWrapper.className = 'flex items-baseline gap-2.5 text-[16.5px] leading-relaxed text-slate-900 flex-1';
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'font-bold text-slate-900 min-w-[26px] shrink-0';
+      numSpan.textContent = `${item.num}.`;
+
+      const textSpan = document.createElement('div');
+      textSpan.className = 'flex-1';
+      renderInlineMathText(textSpan, item.data.promptText);
+
+      promptWrapper.appendChild(numSpan);
+      promptWrapper.appendChild(textSpan);
+
+      // 單題控制按鈕（列印時隱藏）
+      const controls = document.createElement('div');
+      controls.className = 'no-print flex items-center gap-1.5 shrink-0 opacity-85 group-hover:opacity-100 transition';
+
+      const btnReroll = document.createElement('button');
+      btnReroll.type = 'button';
+      btnReroll.title = '重新隨機生成此題';
+      btnReroll.className = 'px-2 py-1 text-xs rounded bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200 hover:border-blue-300 transition cursor-pointer';
+      btnReroll.textContent = '換一題';
+      btnReroll.addEventListener('click', () => {
+        worksheetState[pageIdx].items[itemIdx].data = generators[item.genKey]();
+        const oldRow = document.getElementById(`p${pageIdx + 1}-q${itemIdx + 1}`);
+        const newRow = renderQuestionElement(pageIdx, itemIdx);
+        oldRow.replaceWith(newRow);
+        showToast(`已更新第 ${item.num} 題`);
+      });
+
+      const btnSol = document.createElement('button');
+      btnSol.type = 'button';
+      btnSol.className = `px-2 py-1 text-xs rounded border transition cursor-pointer ${
+        item.showSolution
+          ? 'bg-blue-600 text-white border-blue-600'
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+      }`;
+      btnSol.textContent = item.showSolution ? '隱藏詳解' : '顯示詳解';
+      btnSol.addEventListener('click', () => {
+        worksheetState[pageIdx].items[itemIdx].showSolution = !worksheetState[pageIdx].items[itemIdx].showSolution;
+        const oldRow = document.getElementById(`p${pageIdx + 1}-q${itemIdx + 1}`);
+        const newRow = renderQuestionElement(pageIdx, itemIdx);
+        oldRow.replaceWith(newRow);
+      });
+
+      controls.appendChild(btnReroll);
+      controls.appendChild(btnSol);
+
+      topBar.appendChild(promptWrapper);
+      topBar.appendChild(controls);
+      row.appendChild(topBar);
+
+      // 詳解展開面板
+      const solPanel = document.createElement('div');
+      solPanel.className = `solution-panel ${item.showSolution ? 'block' : 'hidden'}`;
+
+      const solHeader = document.createElement('div');
+      solHeader.className = 'text-xs font-bold text-blue-700 mb-1 flex items-center justify-between';
+      solHeader.innerHTML = `<span>解題步驟與答案</span>`;
+      solPanel.appendChild(solHeader);
+
+      item.data.steps.forEach(stepLatex => {
+        const stepDiv = document.createElement('div');
+        stepDiv.className = 'overflow-x-auto text-slate-800';
+        renderBlockMath(stepDiv, stepLatex, true);
+        solPanel.appendChild(stepDiv);
+      });
+
+      const ansBox = document.createElement('div');
+      ansBox.className = 'mt-1.5 pt-1.5 border-t border-slate-200 flex items-center gap-2 text-sm font-bold text-emerald-800';
+      const ansLabel = document.createElement('span');
+      ansLabel.className = 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs';
+      ansLabel.textContent = '答案';
+      const ansMath = document.createElement('span');
+      renderBlockMath(ansMath, item.data.answer, false);
+
+      ansBox.appendChild(ansLabel);
+      ansBox.appendChild(ansMath);
+      solPanel.appendChild(ansBox);
+
+      row.appendChild(solPanel);
+      return row;
+    }
+
+    /**
+     * 渲染單一 A4 頁面（一個 Level 佔一頁 A4）
+     */
+    function renderPageElement(pageIdx) {
+      const page = worksheetState[pageIdx];
+      const section = document.createElement('section');
+      section.className = 'a4-sheet';
+      section.id = `page-${page.pageNumber}`;
+
+      // 1. 頁首標題列（嚴格維持原版結構：左側主標+等級，右側 Name 與 Class( )）
+      const header = document.createElement('div');
+      header.className = 'border-b-2 border-slate-800 pb-2.5 mb-2 flex flex-wrap items-end justify-between gap-2';
+
+      const titleGroup = document.createElement('div');
+      titleGroup.className = 'flex items-baseline gap-3';
+      titleGroup.innerHTML = `
+        <h2 class="text-2xl sm:text-[26px] font-bold tracking-wide text-slate-900 leading-none">主項變換</h2>
+        <span class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">${page.levelLabel}</span>
+      `;
+
+      const rightHeader = document.createElement('div');
+      rightHeader.className = 'flex items-center gap-3 flex-wrap';
+
+      const studentFields = document.createElement('div');
+      studentFields.className = 'flex items-center gap-3 text-[15px] text-slate-800 font-medium';
+      studentFields.innerHTML = `
+        <div>Name: <span class="inline-block w-32 sm:w-36 border-b border-slate-700"></span></div>
+        <div>Class: <span class="inline-block w-14 border-b border-slate-700"></span>(<span class="inline-block w-7"></span>)</div>
+      `;
+
+      const btnPageReroll = document.createElement('button');
+      btnPageReroll.type = 'button';
+      btnPageReroll.className = 'no-print px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-300 hover:border-blue-600 text-xs font-medium transition cursor-pointer';
+      btnPageReroll.textContent = '本頁重新出題';
+      btnPageReroll.addEventListener('click', () => {
+        page.items.forEach(item => {
+          item.data = generators[item.genKey]();
+        });
+        const oldPage = document.getElementById(`page-${page.pageNumber}`);
+        const newPage = renderPageElement(pageIdx);
+        oldPage.replaceWith(newPage);
+        showToast(`已重新生成 ${page.levelLabel} 全部題目`);
+      });
+
+      rightHeader.appendChild(studentFields);
+      rightHeader.appendChild(btnPageReroll);
+
+      header.appendChild(titleGroup);
+      header.appendChild(rightHeader);
+      section.appendChild(header);
+
+      // 2. 主體內容區（左側為 5 題題目均分欄，右側於 Page 1-6 放置口訣框）
+      const bodyArea = document.createElement('div');
+      bodyArea.className = 'flex-1 flex flex-col md:flex-row gap-4 relative';
+
+      const questionsCol = document.createElement('div');
+      questionsCol.className = 'questions-container flex-1 min-w-0';
+
+      page.items.forEach((_, itemIdx) => {
+        questionsCol.appendChild(renderQuestionElement(pageIdx, itemIdx));
+      });
+
+      bodyArea.appendChild(questionsCol);
+
+      if (page.hasMnemonic) {
+        const asideCol = document.createElement('div');
+        asideCol.className = 'w-full md:w-[152px] shrink-0 pt-2';
+        asideCol.appendChild(createMnemonicBox());
+        bodyArea.appendChild(asideCol);
+      }
+
+      section.appendChild(bodyArea);
+
+      // 3. 頁尾頁碼標示（極簡低調，方便列印對照）
+      const footer = document.createElement('div');
+      footer.className = 'pt-1.5 mt-1 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-400 select-none';
+      footer.innerHTML = `
+        <span>主項變換 — ${page.levelLabel}</span>
+        <span>Page ${page.pageNumber} of 7</span>
+      `;
+      section.appendChild(footer);
+
+      return section;
+    }
+
+    /**
+     * 渲染全卷 7 頁 A4
+     */
+    function renderAllPages() {
+      const wrapper = document.getElementById('pages-wrapper');
+      wrapper.innerHTML = '';
+      worksheetState.forEach((_, pageIdx) => {
+        wrapper.appendChild(renderPageElement(pageIdx));
+      });
+    }
+
+    /**
+     * 綁定頂部控制列事件
+     */
+    function bindGlobalControls() {
+      // 全部重新出題
+      document.getElementById('btn-regenerate-all').addEventListener('click', () => {
+        initWorksheetData();
+        renderAllPages();
+        showToast('已重新隨機生成全卷 7 頁（共 35 題）！');
+      });
+
+      // 顯示 / 隱藏全部詳解
+      document.getElementById('btn-toggle-all-solutions').addEventListener('click', () => {
+        allSolutionsVisible = !allSolutionsVisible;
+        worksheetState.forEach(page => {
+          page.items.forEach(item => {
+            item.showSolution = allSolutionsVisible;
+          });
+        });
+        document.getElementById('toggle-all-text').textContent = allSolutionsVisible ? '隱藏全部詳解' : '顯示全部詳解';
+        renderAllPages();
+      });
+
+      // 列印學生練習卷（隱藏詳解與按鈕，嚴格每頁 1 個 Level）
+      document.getElementById('btn-print-student').addEventListener('click', () => {
+        document.body.classList.remove('print-teacher');
+        document.body.classList.add('print-student');
+        setTimeout(() => {
+          window.print();
+        }, 120);
+      });
+
+      // 列印教師解答卷（強制展開所有詳解並列印）
+      document.getElementById('btn-print-teacher').addEventListener('click', () => {
+        document.body.classList.remove('print-student');
+        document.body.classList.add('print-teacher');
+        setTimeout(() => {
+          window.print();
+        }, 120);
+      });
+    }
+
+    // 確保 KaTeX 載入完成後啟動初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      const boot = () => {
+        if (typeof katex !== 'undefined') {
+          initWorksheetData();
+          renderAllPages();
+          bindGlobalControls();
+        } else {
+          setTimeout(boot, 50);
+        }
+      };
+      boot();
+    });
+  </script>
+</body>
+</html>
