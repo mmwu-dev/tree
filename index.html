@@ -209,7 +209,7 @@
 
             emptyState.classList.add("hidden");
             grid.innerHTML = filtered.map(page => `
-                <a href="${page.url}" class="card-hover block bg-white rounded-xl border border-slate-200 p-6 shadow-sm hover:shadow-md hover:border-indigo-300 flex flex-col justify-between">
+                <a href="${page.url}" target="_blank" rel="noopener noreferrer" class="card-hover block bg-white rounded-xl border border-slate-200 p-6 shadow-sm hover:shadow-md hover:border-indigo-300 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-4">
                             <span class="text-3xl">${page.icon || "📄"}</span>
