@@ -312,15 +312,19 @@
         </div>
       </div>
 
-      <!-- 第二列：顯眼的 7 個 Level 切換頁籤列 -->
+      <!-- 第二列：顯眼的 11 個 Level 切換頁籤列 -->
       <nav aria-label="Level 選擇器" class="flex items-center gap-1.5 overflow-x-auto pb-0.5" id="level-tabs-bar">
         <button type="button" data-page-idx="0" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 1</button>
-        <button type="button" data-page-idx="1" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 2</button>
-        <button type="button" data-page-idx="2" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 3</button>
-        <button type="button" data-page-idx="3" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 3.5</button>
-        <button type="button" data-page-idx="4" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 4</button>
-        <button type="button" data-page-idx="5" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level Special</button>
-        <button type="button" data-page-idx="6" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Exit-Quiz</button>
+        <button type="button" data-page-idx="1" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 1 Quiz</button>
+        <button type="button" data-page-idx="2" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 2</button>
+        <button type="button" data-page-idx="3" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 2 Quiz</button>
+        <button type="button" data-page-idx="4" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 3</button>
+        <button type="button" data-page-idx="5" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 3 Quiz</button>
+        <button type="button" data-page-idx="6" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 3.5</button>
+        <button type="button" data-page-idx="7" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 3.5 Quiz</button>
+        <button type="button" data-page-idx="8" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level 4</button>
+        <button type="button" data-page-idx="9" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Level Special</button>
+        <button type="button" data-page-idx="10" class="level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">Exit-Quiz</button>
       </nav>
     </div>
   </header>
@@ -333,7 +337,7 @@
 
   <script>
     // =========================================================================
-    // 1. 全域狀態與工具函式
+    // 0. 全域狀態與數學格式化輔助工具
     // =========================================================================
     let worksheetState = [];
     let currentPageIdx = 0;
@@ -354,19 +358,13 @@
       return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 
-    function randNonZero(min, max) {
-      let n = 0;
-      while (n === 0) n = randInt(min, max);
-      return n;
-    }
-
-    function randPos(min = 2, max = 9) {
-      return randInt(min, max);
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
     }
 
     function gcd(a, b) {
-      a = Math.abs(Math.round(a));
-      b = Math.abs(Math.round(b));
+      a = Math.abs(a);
+      b = Math.abs(b);
       while (b !== 0) {
         const t = b;
         b = a % b;
@@ -375,67 +373,82 @@
       return a || 1;
     }
 
-    function gcdArray(arr) {
-      return arr.reduce((acc, val) => gcd(acc, val), 0) || 1;
+    function gcdList(nums) {
+      const nonZero = nums.map(n => Math.abs(n)).filter(n => n > 0);
+      if (nonZero.length === 0) return 1;
+      return nonZero.reduce((acc, val) => gcd(acc, val));
     }
 
-    // 格式化單項（例如 coeff=1, varStr='x' -> 'x'; coeff=-1 -> '-x'）
-    function fmtTerm(coeff, varStr, isFirst = false) {
-      if (coeff === 0) return '';
-      const sign = coeff > 0 ? (isFirst ? '' : '+') : '-';
-      const abs = Math.abs(coeff);
-      if (!varStr) return `${sign}${abs}`;
-      return `${sign}${abs === 1 ? '' : abs}${varStr}`;
+    /**
+     * 將代數項列表格式化為乾淨的多項式 LaTeX 字串
+     * items: Array<{ coeff: number, sym: string }>
+     */
+    function formatPoly(items) {
+      const filtered = items.filter(t => t.coeff !== 0);
+      if (filtered.length === 0) return '0';
+      return filtered.map((t, idx) => {
+        const c = t.coeff;
+        const s = t.sym || '';
+        const absC = Math.abs(c);
+        let mag = '';
+        if (s === '') {
+          mag = `${absC}`;
+        } else {
+          mag = absC === 1 ? s : `${absC}${s}`;
+        }
+        if (idx === 0) {
+          return c < 0 ? `-${mag}` : mag;
+        }
+        return c < 0 ? ` - ${mag}` : ` + ${mag}`;
+      }).join('');
     }
 
-    // 格式化多項式陣列 [{c, v}, ...]
-    function fmtPoly(terms) {
-      let out = '';
-      let first = true;
-      for (const t of terms) {
-        if (t.c === 0) continue;
-        out += fmtTerm(t.c, t.v, first);
-        first = false;
+    /**
+     * 自動提取分子與分母的最大公因數並標準化分母符號，輸出最簡分數或整式
+     */
+    function buildSimplifiedFraction(numTerms, denTerms) {
+      let num = numTerms.filter(t => t.coeff !== 0).map(t => ({ ...t }));
+      let den = denTerms.filter(t => t.coeff !== 0).map(t => ({ ...t }));
+
+      if (num.length === 0) return '0';
+
+      // 若分母第一項係數為負，上下同乘 -1 保持分母首項為正
+      if (den.length > 0 && den[0].coeff < 0) {
+        num = num.map(t => ({ ...t, coeff: -t.coeff }));
+        den = den.map(t => ({ ...t, coeff: -t.coeff }));
       }
-      return out || '0';
-    }
 
-    // 約分並標準化分式（分母盡量為正，提取最大公因數）
-    function simplifyFraction(numTerms, denTerms) {
-      const allCoeffs = [...numTerms, ...denTerms].map(t => t.c).filter(c => c !== 0);
-      const g = gcdArray(allCoeffs);
-      let num = numTerms.map(t => ({ c: t.c / g, v: t.v })).filter(t => t.c !== 0);
-      let den = denTerms.map(t => ({ c: t.c / g, v: t.v })).filter(t => t.c !== 0);
-
-      // 若分母首項為負，分子分母同乘 -1
-      if (den.length > 0 && den[0].c < 0) {
-        num = num.map(t => ({ c: -t.c, v: t.v }));
-        den = den.map(t => ({ c: -t.c, v: t.v }));
+      const allCoeffs = [...num.map(t => t.coeff), ...den.map(t => t.coeff)];
+      const g = gcdList(allCoeffs);
+      if (g > 1) {
+        num = num.map(t => ({ ...t, coeff: t.coeff / g }));
+        den = den.map(t => ({ ...t, coeff: t.coeff / g }));
       }
 
-      const numStr = fmtPoly(num);
-      const denStr = fmtPoly(den);
+      const numStr = formatPoly(num);
+      const denStr = formatPoly(den);
 
-      if (denStr === '1') return numStr;
-      if (denStr === '-1') return fmtPoly(num.map(t => ({ c: -t.c, v: t.v })));
-      return `\\frac{${numStr}}{${denStr}}`;
+      if (den.length === 1 && den[0].sym === '' && den[0].coeff === 1) {
+        return numStr;
+      }
+      return `\\dfrac{${numStr}}{${denStr}}`;
     }
 
-    function renderInlineMathText(container, text) {
+    function renderInlineMathText(container, textWithDelimiters) {
       container.innerHTML = '';
-      const parts = text.split(/(\$[^$]+\$)/g);
+      const parts = textWithDelimiters.split(/(\$[^$]+\$)/g);
       parts.forEach(part => {
-        if (part.startsWith('$') && part.endsWith('$')) {
+        if (!part) return;
+        if (part.startsWith('$') && part.endsWith('$') && part.length >= 2) {
           const tex = part.slice(1, -1);
           const span = document.createElement('span');
-          span.className = 'inline-block align-baseline mx-0.5';
           try {
             katex.render(tex, span, { throwOnError: false, displayMode: false });
           } catch (e) {
             span.textContent = tex;
           }
           container.appendChild(span);
-        } else if (part) {
+        } else {
           container.appendChild(document.createTextNode(part));
         }
       });
@@ -451,20 +464,20 @@
 
     function setActivePage(idx) {
       currentPageIdx = idx;
-      document.querySelectorAll('.a4-sheet').forEach((sheet, i) => {
-        if (i === idx) {
+      document.querySelectorAll('.a4-sheet').forEach((sheet, pIdx) => {
+        if (pIdx === currentPageIdx) {
           sheet.classList.remove('level-hidden');
         } else {
           sheet.classList.add('level-hidden');
         }
       });
       syncHeaderUI();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function syncHeaderUI() {
-      document.querySelectorAll('.level-tab-btn').forEach((btn, i) => {
-        if (i === currentPageIdx) {
+      document.querySelectorAll('.level-tab-btn').forEach(btn => {
+        const pIdx = Number(btn.getAttribute('data-page-idx'));
+        if (pIdx === currentPageIdx) {
           btn.className = 'level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0 bg-blue-600 text-white shadow';
         } else {
           btn.className = 'level-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0 bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700';
@@ -480,538 +493,791 @@
     }
 
     // =========================================================================
-    // 2. 35 道題目隨機生成器 (Level 1 ~ Exit-Quiz)
+    // 1. 題庫演算法生成器 (對應 Level 1 至 Exit-Quiz 全部題型)
     // =========================================================================
     const generators = {
-      // --- LEVEL 1 ---
+      // ---------------- LEVEL 1 ----------------
       L1_1() {
-        // 令 y 成為公式 a(y + bx) = c - dxy 的主項
-        const a = randPos(2, 7);
-        const b = randPos(2, 9);
-        const c = randPos(4, 15);
-        const d = randPos(1, 5);
-        const lhs = `${a}(y+${b}x)`;
-        const rhs = `${c}-${d === 1 ? '' : d}xy`;
-        const ans = simplifyFraction([{ c: c, v: '' }, { c: -a * b, v: 'x' }], [{ c: a, v: '' }, { c: d, v: 'x' }]);
+        // 令 y 成為公式 A(y + Bx) = C - Dxy 的主項
+        let A = randInt(2, 6);
+        let B = randInt(2, 8);
+        let C = randInt(6, 15);
+        let D = pick([1, 2, 3]);
+        const rhs = formatPoly([{ coeff: C, sym: '' }, { coeff: -D, sym: 'xy' }]);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: C, sym: '' }, { coeff: -A * B, sym: 'x' }],
+          [{ coeff: A, sym: '' }, { coeff: D, sym: 'x' }]
+        );
         return {
-          promptText: `令 $y$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          promptText: `令 $y$ 成為公式 $${A}(y + ${B}x) = ${rhs}$ 的主項。`,
           steps: [
-            `\\text{【拆】 } ${a}y + ${a * b}x = ${c} - ${d === 1 ? '' : d}xy`,
-            `\\text{【調】 } ${a}y + ${d === 1 ? '' : d}xy = ${c} - ${a * b}x`,
-            `\\text{【抽】 } y(${a} + ${d === 1 ? '' : d}x) = ${c} - ${a * b}x`,
+            `\\text{【拆】 } ${A}y + ${A * B}x = ${rhs}`,
+            `\\text{【調】 } ${A}y + ${formatPoly([{ coeff: D, sym: 'xy' }])} = ${C} - ${A * B}x`,
+            `\\text{【抽】 } y(${A} + ${formatPoly([{ coeff: D, sym: 'x' }])}) = ${C} - ${A * B}x`,
             `\\text{【除】 } y = ${ans}`
           ],
           answer: `y = ${ans}`
         };
       },
+
       L1_2() {
-        // 令 x 成為公式 a(hx - b) = c(h + dx) 的主項
-        let a = randPos(3, 8), b = randPos(2, 7), c = randPos(2, 7), d = randPos(2, 6);
-        const lhs = `${a}(hx-${b})`;
-        const rhs = `${c}(h+${d}x)`;
-        const ans = simplifyFraction([{ c: c, v: 'h' }, { c: a * b, v: '' }], [{ c: a, v: 'h' }, { c: -c * d, v: '' }]);
+        // 令 x 成為公式 A(hx - B) = C(h + Dx) 的主項
+        let A, B, C, D;
+        do {
+          A = randInt(2, 6);
+          B = randInt(2, 6);
+          C = randInt(2, 6);
+          D = randInt(2, 5);
+        } while (A === C * D);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: C, sym: 'h' }, { coeff: A * B, sym: '' }],
+          [{ coeff: A, sym: 'h' }, { coeff: -C * D, sym: '' }]
+        );
         return {
-          promptText: `令 $x$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          promptText: `令 $x$ 成為公式 $${A}(hx - ${B}) = ${C}(h + ${D}x)$ 的主項。`,
           steps: [
-            `\\text{【拆】 } ${a}hx - ${a * b} = ${c}h + ${c * d}x`,
-            `\\text{【調】 } ${a}hx - ${c * d}x = ${c}h + ${a * b}`,
-            `\\text{【抽】 } x(${a}h - ${c * d}) = ${c}h + ${a * b}`,
+            `\\text{【拆】 } ${A}hx - ${A * B} = ${C}h + ${C * D}x`,
+            `\\text{【調】 } ${A}hx - ${C * D}x = ${C}h + ${A * B}`,
+            `\\text{【抽】 } x(${A}h - ${C * D}) = ${C}h + ${A * B}`,
             `\\text{【除】 } x = ${ans}`
           ],
           answer: `x = ${ans}`
         };
       },
+
       L1_3() {
-        // 令 k 成為公式 a(b - k) = ca(d + k) - ek 的主項
-        let a = randPos(2, 6), b = randPos(2, 6), c = randPos(2, 5), d = randPos(2, 7), e = randPos(2, 6);
-        while (e === a) e = randPos(2, 7);
-        const lhs = `${a}(${b}-k)`;
-        const rhs = `${c}a(${d}+k)-${e}k`;
-        const ans = simplifyFraction([{ c: a * b, v: '' }, { c: -c * d, v: 'a' }], [{ c: c, v: 'a' }, { c: a - e, v: '' }]);
+        // 令 k 成為公式 A(B - k) = Ca(D + k) - Ek 的主項
+        let A, B, C, D, E;
+        do {
+          A = randInt(2, 5);
+          B = randInt(2, 6);
+          C = randInt(2, 5);
+          D = randInt(2, 6);
+          E = randInt(2, 5);
+        } while (E - A === 0);
+        const coeffK = E - A;
+        const lhsDraw = formatPoly([{ coeff: coeffK, sym: '' }, { coeff: -C, sym: 'a' }]);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: C * D, sym: 'a' }, { coeff: -A * B, sym: '' }],
+          [{ coeff: coeffK, sym: '' }, { coeff: -C, sym: 'a' }]
+        );
         return {
-          promptText: `令 $k$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          promptText: `令 $k$ 成為公式 $${A}(${B} - k) = ${C}a(${D} + k) - ${E}k$ 的主項。`,
           steps: [
-            `\\text{【拆】 } ${a * b} - ${a}k = ${c * d}a + ${c}ak - ${e}k`,
-            `\\text{【調】 } ${a * b} - ${c * d}a = ${c}ak + ${fmtPoly([{ c: a - e, v: 'k' }])}`,
-            `\\text{【抽】 } k(${fmtPoly([{ c: c, v: 'a' }, { c: a - e, v: '' }])}) = ${a * b} - ${c * d}a`,
+            `\\text{【拆】 } ${A * B} - ${A}k = ${C * D}a + ${C}ak - ${E}k`,
+            `\\text{【調】 } ${formatPoly([{ coeff: E, sym: 'k' }, { coeff: -A, sym: 'k' }, { coeff: -C, sym: 'ak' }])} = ${C * D}a - ${A * B}`,
+            `\\text{【抽】 } k(${lhsDraw}) = ${C * D}a - ${A * B}`,
             `\\text{【除】 } k = ${ans}`
           ],
           answer: `k = ${ans}`
         };
       },
+
       L1_4() {
-        // 令 n 成為公式 n(a + ba) = c(dn - a) + e 的主項
-        let a = randPos(2, 7), b = randPos(3, 9), c = randPos(3, 8), d = randPos(2, 6), e = randPos(2, 9);
-        while (a === c * d) a = randPos(2, 8);
-        const lhs = `n(${a}+${b}a)`;
-        const rhs = `${c}(${d === 1 ? 'n' : 'bn'}-a)+${e}`;
-        // 採用與原題一致結構: n(a + ba) = c(bn - a) + e
-        const ans = simplifyFraction([{ c: e, v: '' }, { c: -c, v: 'a' }], [{ c: a, v: '' }, { c: b, v: 'a' }, { c: -c, v: 'b' }]);
+        // 令 n 成為公式 n(A + Ba) = C(bn - a) + D 的主項
+        let A, B, C, D;
+        do {
+          A = randInt(3, 8);
+          B = randInt(2, 8);
+          C = randInt(2, 7);
+          D = randInt(2, 9);
+        } while (A === C);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: -C, sym: 'a' }, { coeff: D, sym: '' }],
+          [{ coeff: A, sym: '' }, { coeff: B, sym: 'a' }, { coeff: -C, sym: 'b' }]
+        );
         return {
-          promptText: `令 $n$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          promptText: `令 $n$ 成為公式 $n(${A} + ${B}a) = ${C}(bn - a) + ${D}$ 的主項。`,
           steps: [
-            `\\text{【拆】 } ${a}n + ${b}an = ${c}bn - ${c}a + ${e}`,
-            `\\text{【調】 } ${a}n + ${b}an - ${c}bn = ${e} - ${c}a`,
-            `\\text{【抽】 } n(${a} + ${b}a - ${c}b) = ${e} - ${c}a`,
+            `\\text{【拆】 } ${A}n + ${B}an = ${C}bn - ${C}a + ${D}`,
+            `\\text{【調】 } ${A}n + ${B}an - ${C}bn = -${C}a + ${D}`,
+            `\\text{【抽】 } n(${A} + ${B}a - ${C}b) = ${D} - ${C}a`,
             `\\text{【除】 } n = ${ans}`
           ],
           answer: `n = ${ans}`
         };
       },
+
       L1_5() {
-        // 令 w 成為公式 awx - b(w + cx) = dw - ex + f 的主項
-        let a = randPos(4, 9), b = randPos(2, 5), c = randPos(2, 6), d = randPos(6, 11), e = randPos(2, 7), f = randPos(2, 8);
-        while (-b - d === 0) d = randPos(6, 12);
-        const lhs = `${a}wx-${b}(w+${c}x)`;
-        const rhs = `${d}w-${e}x+${f}`;
-        const xCoeff = b * c - e;
-        const wCoeff = -b - d;
-        const ans = simplifyFraction([{ c: xCoeff, v: 'x' }, { c: f, v: '' }], [{ c: a, v: 'x' }, { c: wCoeff, v: '' }]);
+        // 令 w 成為公式 Awx - B(w + Cx) = Dw - Ex + F 的主項
+        let A, B, C, D, E, F;
+        do {
+          A = randInt(4, 9);
+          B = randInt(2, 5);
+          C = randInt(2, 5);
+          D = randInt(3, 9);
+          E = randInt(2, 8);
+          F = randInt(2, 8);
+        } while (B + D === 0 || B * C === E);
+        const wConst = -(B + D);
+        const xConst = B * C - E;
+        const ans = buildSimplifiedFraction(
+          [{ coeff: xConst, sym: 'x' }, { coeff: F, sym: '' }],
+          [{ coeff: A, sym: 'x' }, { coeff: wConst, sym: '' }]
+        );
         return {
-          promptText: `令 $w$ 成為公式 $${lhs} = ${rhs}$ 的主項。`,
+          promptText: `令 $w$ 成為公式 $${A}wx - ${B}(w + ${C}x) = ${D}w - ${E}x + ${F}$ 的主項。`,
           steps: [
-            `\\text{【拆】 } ${a}wx - ${b}w - ${b * c}x = ${d}w - ${e}x + ${f}`,
-            `\\text{【調】 } ${a}wx - ${b}w - ${d}w = ${b * c}x - ${e}x + ${f}`,
-            `\\text{【抽】 } w(${a}x ${wCoeff}) = ${fmtPoly([{ c: xCoeff, v: 'x' }, { c: f, v: '' }])}`,
+            `\\text{【拆】 } ${A}wx - ${B}w - ${B * C}x = ${D}w - ${E}x + ${F}`,
+            `\\text{【調】 } ${formatPoly([{ coeff: A, sym: 'wx' }, { coeff: wConst, sym: 'w' }])} = ${formatPoly([{ coeff: xConst, sym: 'x' }, { coeff: F, sym: '' }])}`,
+            `\\text{【抽】 } w(${formatPoly([{ coeff: A, sym: 'x' }, { coeff: wConst, sym: '' }])}) = ${formatPoly([{ coeff: xConst, sym: 'x' }, { coeff: F, sym: '' }])}`,
             `\\text{【除】 } w = ${ans}`
           ],
           answer: `w = ${ans}`
         };
       },
 
-      // --- LEVEL 2 ---
+      // ---------------- LEVEL 2 ----------------
       L2_6() {
-        const b = randPos(2, 9), c = randPos(2, 7), d = randPos(2, 6);
-        const ans = simplifyFraction([{ c: b, v: '' }], [{ c: c * d, v: 'x' }, { c: -1, v: '' }]);
+        // 令 a 成為公式 (a + B)/(Ca) = Dx 的主項
+        const B = randInt(2, 9);
+        const C = randInt(2, 6);
+        const D = randInt(2, 5);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: '' }],
+          [{ coeff: C * D, sym: 'x' }, { coeff: -1, sym: '' }]
+        );
         return {
-          promptText: `令 $a$ 成為公式 $\\dfrac{a+${b}}{${c}a} = ${d}x$ 的主項。`,
+          promptText: `令 $a$ 成為公式 $\\dfrac{a + ${B}}{${C}a} = ${D}x$ 的主項。`,
           steps: [
-            `\\text{【乘】 } a + ${b} = ${c * d}ax`,
-            `\\text{【調】 } ${b} = ${c * d}ax - a`,
-            `\\text{【抽】 } ${b} = a(${c * d}x - 1)`,
+            `\\text{【乘】 } a + ${B} = ${C * D}ax`,
+            `\\text{【調】 } ${B} = ${C * D}ax - a`,
+            `\\text{【抽】 } ${B} = a(${C * D}x - 1)`,
             `\\text{【除】 } a = ${ans}`
           ],
           answer: `a = ${ans}`
         };
       },
+
       L2_7() {
-        const a = randPos(2, 9), b = randPos(3, 9);
-        const ans = simplifyFraction([{ c: a, v: '' }], [{ c: b, v: '' }, { c: -1, v: 'x' }]);
+        // 令 y 成為公式 (xy + B)/y = C 的主項
+        const B = randInt(2, 9);
+        const C = randInt(2, 8);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: '' }],
+          [{ coeff: C, sym: '' }, { coeff: -1, sym: 'x' }]
+        );
         return {
-          promptText: `令 $y$ 成為公式 $\\dfrac{xy+${a}}{y} = ${b}$ 的主項。`,
+          promptText: `令 $y$ 成為公式 $\\dfrac{xy + ${B}}{y} = ${C}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } xy + ${a} = ${b}y`,
-            `\\text{【調】 } ${a} = ${b}y - xy`,
-            `\\text{【抽】 } ${a} = y(${b} - x)`,
+            `\\text{【乘】 } xy + ${B} = ${C}y`,
+            `\\text{【調】 } ${B} = ${C}y - xy`,
+            `\\text{【抽】 } ${B} = y(${C} - x)`,
             `\\text{【除】 } y = ${ans}`
           ],
           answer: `y = ${ans}`
         };
       },
+
       L2_8() {
-        const a = randPos(4, 11), b = randPos(2, 6), c = randPos(2, 5);
-        const ans = simplifyFraction([{ c: 1, v: 'h' }], [{ c: b * c, v: 'h' }, { c: -a, v: '' }]);
+        // 令 k 成為公式 (Ak + h)/(Bk) = Ch 的主項
+        const A = randInt(3, 9);
+        const B = randInt(2, 5);
+        const C = randInt(2, 5);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: 1, sym: 'h' }],
+          [{ coeff: B * C, sym: 'h' }, { coeff: -A, sym: '' }]
+        );
         return {
-          promptText: `令 $k$ 成為公式 $\\dfrac{${a}k+h}{${b}k} = ${c}h$ 的主項。`,
+          promptText: `令 $k$ 成為公式 $\\dfrac{${A}k + h}{${B}k} = ${C}h$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}k + h = ${b * c}hk`,
-            `\\text{【調】 } h = ${b * c}hk - ${a}k`,
-            `\\text{【抽】 } h = k(${b * c}h - ${a})`,
+            `\\text{【乘】 } ${A}k + h = ${B * C}hk`,
+            `\\text{【調】 } h = ${B * C}hk - ${A}k`,
+            `\\text{【抽】 } h = k(${B * C}h - ${A})`,
             `\\text{【除】 } k = ${ans}`
           ],
           answer: `k = ${ans}`
         };
       },
+
       L2_9() {
-        const m = randPos(2, 4), a = randPos(2, 6), b = randPos(2, 6), c = randPos(3, 8);
-        const ans = simplifyFraction([{ c: -m * a, v: 'a' }], [{ c: c, v: 'a' }, { c: m * b, v: '' }]);
+        // 令 r 成為公式 (Aa + Br)/r = -Ca 的主項
+        const A = randInt(2, 6);
+        const B = randInt(2, 6);
+        const C = randInt(2, 6);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: -A, sym: 'a' }],
+          [{ coeff: C, sym: 'a' }, { coeff: B, sym: '' }]
+        );
         return {
-          promptText: `令 $r$ 成為公式 $\\dfrac{${m}(${a}a+${b}r)}{r} = -${c}a$ 的主項。`,
+          promptText: `令 $r$ 成為公式 $\\dfrac{${A}a + ${B}r}{r} = -${C}a$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${m}(${a}a + ${b}r) = -${c}ar`,
-            `\\text{【拆】 } ${m * a}a + ${m * b}r = -${c}ar`,
-            `\\text{【調】 } ${c}ar + ${m * b}r = -${m * a}a`,
-            `\\text{【抽】 } r(${c}a + ${m * b}) = -${m * a}a`,
+            `\\text{【乘】 } ${A}a + ${B}r = -${C}ar`,
+            `\\text{【調】 } ${C}ar + ${B}r = -${A}a`,
+            `\\text{【抽】 } r(${C}a + ${B}) = -${A}a`,
             `\\text{【除】 } r = ${ans}`
           ],
           answer: `r = ${ans}`
         };
       },
+
       L2_10() {
-        const a = randPos(2, 6), b = randPos(2, 7), c = randPos(2, 9), d = randPos(3, 8);
-        const ans = simplifyFraction([{ c: b, v: 'y' }, { c: -c, v: '' }], [{ c: a, v: '' }, { c: -d, v: 'y' }]);
+        // 令 w 成為公式 (Aw - By + C)/y = Dw 的主項
+        const A = randInt(2, 5);
+        const B = randInt(2, 6);
+        const C = randInt(2, 8);
+        const D = randInt(2, 6);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: 'y' }, { coeff: -C, sym: '' }],
+          [{ coeff: A, sym: '' }, { coeff: -D, sym: 'y' }]
+        );
         return {
-          promptText: `令 $w$ 成為公式 $\\dfrac{${a}w-${b}y+${c}}{y} = ${d}w$ 的主項。`,
+          promptText: `令 $w$ 成為公式 $\\dfrac{${A}w - ${B}y + ${C}}{y} = ${D}w$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}w - ${b}y + ${c} = ${d}wy`,
-            `\\text{【調】 } ${a}w - ${d}wy = ${b}y - ${c}`,
-            `\\text{【抽】 } w(${a} - ${d}y) = ${b}y - ${c}`,
+            `\\text{【乘】 } ${A}w - ${B}y + ${C} = ${D}wy`,
+            `\\text{【調】 } ${A}w - ${D}wy = ${B}y - ${C}`,
+            `\\text{【抽】 } w(${A} - ${D}y) = ${B}y - ${C}`,
             `\\text{【除】 } w = ${ans}`
           ],
           answer: `w = ${ans}`
         };
       },
 
-      // --- LEVEL 3 ---
+      // ---------------- LEVEL 3 ----------------
       L3_11() {
-        const a = randPos(2, 8), b = randPos(2, 5), c = randPos(2, 6), d = randPos(3, 9);
-        const ans = simplifyFraction([{ c: a, v: '' }], [{ c: b * c, v: 'x' }, { c: b * d - 1, v: '' }]);
+        // 令 a 成為公式 (a + B)/(Ca) = Dx + E 的主項
+        const B = randInt(2, 8);
+        const C = randInt(2, 4);
+        const D = randInt(2, 6);
+        const E = randInt(2, 9);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: '' }],
+          [{ coeff: C * D, sym: 'x' }, { coeff: C * E - 1, sym: '' }]
+        );
         return {
-          promptText: `令 $a$ 成為公式 $\\dfrac{a+${a}}{${b}a} = ${c}x+${d}$ 的主項。`,
+          promptText: `令 $a$ 成為公式 $\\dfrac{a + ${B}}{${C}a} = ${D}x + ${E}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } a + ${a} = ${b}a(${c}x + ${d})`,
-            `\\text{【拆】 } a + ${a} = ${b * c}ax + ${b * d}a`,
-            `\\text{【調】 } ${a} = ${b * c}ax + ${b * d - 1}a`,
-            `\\text{【抽】 } ${a} = a(${b * c}x + ${b * d - 1})`,
+            `\\text{【乘】 } a + ${B} = ${C}a(${D}x + ${E})`,
+            `\\text{【拆】 } a + ${B} = ${C * D}ax + ${C * E}a`,
+            `\\text{【調】 } ${B} = ${C * D}ax + ${C * E - 1}a`,
+            `\\text{【抽】 } ${B} = a(${C * D}x + ${C * E - 1})`,
             `\\text{【除】 } a = ${ans}`
           ],
           answer: `a = ${ans}`
         };
       },
+
       L3_12() {
-        const a = randPos(2, 8), b = randPos(3, 8), c = randPos(2, 6);
-        const ans = simplifyFraction([{ c: a, v: '' }], [{ c: c + 1, v: 'x' }, { c: b, v: '' }]);
+        // 令 y 成為公式 (B - xy)/y = C + Dx 的主項
+        const B = randInt(2, 9);
+        const C = randInt(2, 7);
+        const D = randInt(2, 5);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: '' }],
+          [{ coeff: C, sym: '' }, { coeff: D + 1, sym: 'x' }]
+        );
         return {
-          promptText: `令 $y$ 成為公式 $\\dfrac{${a}-xy}{y} = ${b}+${c}x$ 的主項。`,
+          promptText: `令 $y$ 成為公式 $\\dfrac{${B} - xy}{y} = ${C} + ${D}x$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a} - xy = y(${b} + ${c}x)`,
-            `\\text{【拆】 } ${a} - xy = ${b}y + ${c}xy`,
-            `\\text{【調】 } ${a} = ${b}y + ${c + 1}xy`,
-            `\\text{【抽】 } ${a} = y(${b} + ${c + 1}x)`,
+            `\\text{【乘】 } ${B} - xy = y(${C} + ${D}x)`,
+            `\\text{【拆】 } ${B} - xy = ${C}y + ${D}xy`,
+            `\\text{【調】 } ${B} = ${C}y + ${D + 1}xy`,
+            `\\text{【抽】 } ${B} = y(${C} + ${D + 1}x)`,
             `\\text{【除】 } y = ${ans}`
           ],
           answer: `y = ${ans}`
         };
       },
+
       L3_13() {
-        let a = randPos(5, 11), b = randPos(2, 5), c = randPos(2, 6);
-        while (a === b) a = randPos(5, 12);
-        const ans = simplifyFraction([{ c: b * c - 1, v: 'h' }], [{ c: a - b, v: '' }]);
+        // 令 k 成為公式 (Ak + h)/B = Ch + k 的主項
+        let A, B, C;
+        do {
+          A = randInt(4, 9);
+          B = randInt(2, 5);
+          C = randInt(2, 5);
+        } while (A === B);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B * C - 1, sym: 'h' }],
+          [{ coeff: A - B, sym: '' }]
+        );
         return {
-          promptText: `令 $k$ 成為公式 $\\dfrac{${a}k+h}{${b}} = ${c}h+k$ 的主項。`,
+          promptText: `令 $k$ 成為公式 $\\dfrac{${A}k + h}{${B}} = ${C}h + k$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}k + h = ${b}(${c}h + k)`,
-            `\\text{【拆】 } ${a}k + h = ${b * c}h + ${b}k`,
-            `\\text{【調】 } ${a}k - ${b}k = ${b * c}h - h`,
+            `\\text{【乘】 } ${A}k + h = ${B}(${C}h + k)`,
+            `\\text{【拆】 } ${A}k + h = ${B * C}h + ${B}k`,
+            `\\text{【調】 } ${formatPoly([{ coeff: A - B, sym: 'k' }])} = ${formatPoly([{ coeff: B * C - 1, sym: 'h' }])}`,
             `\\text{【除】 } k = ${ans}`
           ],
           answer: `k = ${ans}`
         };
       },
+
       L3_14() {
-        const a = randPos(2, 5), b = randPos(2, 7), c = randPos(3, 8);
-        const ans = simplifyFraction([{ c: b, v: '' }], [{ c: 1, v: 'a' }, { c: -(c + a), v: '' }]);
+        // 令 r 成為公式 (Ar + B)/r = -C + a 的主項
+        const A = randInt(2, 5);
+        const B = randInt(2, 8);
+        const C = randInt(3, 8);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: '' }],
+          [{ coeff: 1, sym: 'a' }, { coeff: -(A + C), sym: '' }]
+        );
         return {
-          promptText: `令 $r$ 成為公式 $\\dfrac{${a}r+${b}}{r} = -${c}+a$ 的主項。`,
+          promptText: `令 $r$ 成為公式 $\\dfrac{${A}r + ${B}}{r} = -${C} + a$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}r + ${b} = r(-${c} + a)`,
-            `\\text{【拆】 } ${a}r + ${b} = -${c}r + ar`,
-            `\\text{【調】 } ${b} = ar - ${c + a}r`,
-            `\\text{【抽】 } ${b} = r(a - ${c + a})`,
+            `\\text{【乘】 } ${A}r + ${B} = r(-${C} + a)`,
+            `\\text{【拆】 } ${A}r + ${B} = -${C}r + ar`,
+            `\\text{【調】 } ${B} = ar - ${A + C}r`,
+            `\\text{【抽】 } ${B} = r(a - ${A + C})`,
             `\\text{【除】 } r = ${ans}`
           ],
           answer: `r = ${ans}`
         };
       },
+
       L3_15() {
-        const a = randPos(2, 5), b = randPos(2, 6), c = randPos(3, 8);
-        const ans = simplifyFraction([{ c: b + c, v: 'y' }], [{ c: 2, v: 'y' }, { c: -a, v: '' }]);
+        // 令 w 成為公式 (Aw + By)/y = Cw - D 的主項
+        const A = randInt(2, 5);
+        const B = randInt(2, 6);
+        const C = randInt(2, 5);
+        const D = randInt(2, 8);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B + D, sym: 'y' }],
+          [{ coeff: C, sym: 'y' }, { coeff: -A, sym: '' }]
+        );
         return {
-          promptText: `令 $w$ 成為公式 $\\dfrac{${a}w+${b}y}{y} = 2w-${c}$ 的主項。`,
+          promptText: `令 $w$ 成為公式 $\\dfrac{${A}w + ${B}y}{y} = ${C}w - ${D}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}w + ${b}y = y(2w - ${c})`,
-            `\\text{【拆】 } ${a}w + ${b}y = 2wy - ${c}y`,
-            `\\text{【調】 } ${b}y + ${c}y = 2wy - ${a}w`,
-            `\\text{【抽】 } ${b + c}y = w(2y - ${a})`,
+            `\\text{【乘】 } ${A}w + ${B}y = y(${C}w - ${D})`,
+            `\\text{【拆】 } ${A}w + ${B}y = ${C}wy - ${D}y`,
+            `\\text{【調】 } ${B + D}y = ${C}wy - ${A}w`,
+            `\\text{【抽】 } ${B + D}y = w(${C}y - ${A})`,
             `\\text{【除】 } w = ${ans}`
           ],
           answer: `w = ${ans}`
         };
       },
 
-      // --- LEVEL 3.5 ---
+      // ---------------- LEVEL 3.5 ----------------
       L35_16() {
-        const a = randPos(2, 8), b = randPos(2, 5), c = randPos(3, 9), d = randPos(2, 7);
-        const ans = simplifyFraction([{ c: a, v: '' }], [{ c: b * d, v: 'x' }, { c: -(b * c + 1), v: '' }]);
+        // 令 a 成為公式 (a + B)/(Ca) + E = Dx 的主項
+        const B = randInt(2, 8);
+        const C = randInt(2, 4);
+        const D = randInt(2, 6);
+        const E = randInt(2, 9);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: '' }],
+          [{ coeff: C * D, sym: 'x' }, { coeff: -(C * E + 1), sym: '' }]
+        );
         return {
-          promptText: `令 $a$ 成為公式 $\\dfrac{a+${a}}{${b}a} + ${c} = ${d}x$ 的主項。`,
+          promptText: `令 $a$ 成為公式 $\\dfrac{a + ${B}}{${C}a} + ${E} = ${D}x$ 的主項。`,
           steps: [
-            `\\text{【乘】 } a + ${a} + ${b * c}a = ${b * d}ax`,
-            `\\text{【調】 } ${a} = ${b * d}ax - ${b * c + 1}a`,
-            `\\text{【抽】 } ${a} = a(${b * d}x - ${b * c + 1})`,
+            `\\text{【乘】 } a + ${B} + ${C * E}a = ${C * D}ax`,
+            `\\text{【調】 } ${B} = ${C * D}ax - ${C * E + 1}a`,
+            `\\text{【抽】 } ${B} = a(${C * D}x - ${C * E + 1})`,
             `\\text{【除】 } a = ${ans}`
           ],
           answer: `a = ${ans}`
         };
       },
+
       L35_17() {
-        const a = randPos(2, 8), b = randPos(3, 8), c = randPos(2, 6);
-        const ans = simplifyFraction([{ c: a, v: '' }], [{ c: c + 1, v: 'x' }, { c: -b, v: '' }]);
+        // 令 y 成為公式 (B - xy)/y + C = Dx 的主項
+        const B = randInt(2, 9);
+        const C = randInt(2, 7);
+        const D = randInt(2, 5);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: '' }],
+          [{ coeff: D + 1, sym: 'x' }, { coeff: -C, sym: '' }]
+        );
         return {
-          promptText: `令 $y$ 成為公式 $\\dfrac{${a}-xy}{y} + ${b} = ${c}x$ 的主項。`,
+          promptText: `令 $y$ 成為公式 $\\dfrac{${B} - xy}{y} + ${C} = ${D}x$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a} - xy + ${b}y = ${c}xy`,
-            `\\text{【調】 } ${a} = ${c + 1}xy - ${b}y`,
-            `\\text{【抽】 } ${a} = y(${c + 1}x - ${b})`,
+            `\\text{【乘】 } ${B} - xy + ${C}y = ${D}xy`,
+            `\\text{【調】 } ${B} = ${D + 1}xy - ${C}y`,
+            `\\text{【抽】 } ${B} = y(${D + 1}x - ${C})`,
             `\\text{【除】 } y = ${ans}`
           ],
           answer: `y = ${ans}`
         };
       },
+
       L35_18() {
-        const a = randPos(4, 10), b = randPos(2, 5), c = randPos(2, 6);
-        const ans = simplifyFraction([{ c: b * c - 1, v: 'h' }], [{ c: a + b, v: '' }]);
+        // 令 k 成為公式 (Ak + h)/B + k = Ch 的主項
+        const A = randInt(4, 9);
+        const B = randInt(2, 5);
+        const C = randInt(2, 5);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B * C - 1, sym: 'h' }],
+          [{ coeff: A + B, sym: '' }]
+        );
         return {
-          promptText: `令 $k$ 成為公式 $\\dfrac{${a}k+h}{${b}} + k = ${c}h$ 的主項。`,
+          promptText: `令 $k$ 成為公式 $\\dfrac{${A}k + h}{${B}} + k = ${C}h$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}k + h + ${b}k = ${b * c}h`,
-            `\\text{【調】 } ${a + b}k = ${b * c - 1}h`,
+            `\\text{【乘】 } ${A}k + h + ${B}k = ${B * C}h`,
+            `\\text{【調】 } ${A + B}k = ${formatPoly([{ coeff: B * C - 1, sym: 'h' }])}`,
             `\\text{【除】 } k = ${ans}`
           ],
           answer: `k = ${ans}`
         };
       },
+
       L35_19() {
-        const a = randPos(2, 5), b = randPos(2, 9), c = randPos(3, 8);
-        const ans = simplifyFraction([{ c: b, v: '' }], [{ c: 1, v: 'a' }, { c: -(a + c), v: '' }]);
+        // 令 r 成為公式 (Ar - B)/r + C = a 的主項
+        const A = randInt(2, 5);
+        const B = randInt(2, 9);
+        const C = randInt(2, 8);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: '' }],
+          [{ coeff: A + C, sym: '' }, { coeff: -1, sym: 'a' }]
+        );
         return {
-          promptText: `令 $r$ 成為公式 $\\dfrac{${a}r-${b}}{r} + ${c} = a$ 的主項。`,
+          promptText: `令 $r$ 成為公式 $\\dfrac{${A}r - ${B}}{r} + ${C} = a$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}r - ${b} + ${c}r = ar`,
-            `\\text{【調】 } ${a + c}r - ar = ${b}`,
-            `\\text{【抽】 } r(${a + c} - a) = ${b}`,
+            `\\text{【乘】 } ${A}r - ${B} + ${C}r = ar`,
+            `\\text{【調】 } ${A + C}r - ar = ${B}`,
+            `\\text{【抽】 } r(${A + C} - a) = ${B}`,
             `\\text{【除】 } r = ${ans}`
           ],
           answer: `r = ${ans}`
         };
       },
+
       L35_20() {
-        const a = randPos(2, 5), b = randPos(2, 6), c = randPos(3, 8);
-        const ans = simplifyFraction([{ c: b - c, v: 'y' }], [{ c: a, v: '' }, { c: -2, v: 'y' }]);
+        // 令 w 成為公式 (Aw - By)/y + D = Cw 的主項
+        const A = randInt(2, 5);
+        const B = randInt(2, 6);
+        const C = randInt(2, 5);
+        const D = randInt(2, 8);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: D - B, sym: 'y' }],
+          [{ coeff: C, sym: 'y' }, { coeff: -A, sym: '' }]
+        );
         return {
-          promptText: `令 $w$ 成為公式 $\\dfrac{${a}w-${b}y}{y} + ${c} = 2w$ 的主項。`,
+          promptText: `令 $w$ 成為公式 $\\dfrac{${A}w - ${B}y}{y} + ${D} = ${C}w$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}w - ${b}y + ${c}y = 2wy`,
-            `\\text{【調】 } ${a}w - 2wy = ${b - c}y`,
-            `\\text{【抽】 } w(${a} - 2y) = ${b - c}y`,
+            `\\text{【乘】 } ${A}w - ${B}y + ${D}y = ${C}wy`,
+            `\\text{【調】 } ${formatPoly([{ coeff: D - B, sym: 'y' }])} = ${C}wy - ${A}w`,
+            `\\text{【抽】 } ${formatPoly([{ coeff: D - B, sym: 'y' }])} = w(${C}y - ${A})`,
             `\\text{【除】 } w = ${ans}`
           ],
           answer: `w = ${ans}`
         };
       },
 
-      // --- LEVEL 4 ---
+      // ---------------- LEVEL 4 ----------------
       L4_21() {
-        const a = randPos(2, 7), b = randPos(2, 4), c = randPos(2, 6), d = randPos(1, 5), e = randPos(3, 7);
-        const ans = simplifyFraction([{ c: a * e, v: '' }], [{ c: b * c, v: 'x' }, { c: b * d - e, v: '' }]);
+        // 令 a 成為公式 (B + a)/(Ca) = (Dx + E)/F 的主項
+        const B = randInt(2, 7);
+        const C = randInt(2, 4);
+        const D = randInt(2, 6);
+        const E = randInt(1, 5);
+        const F = pick([3, 5, 7]);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B * F, sym: '' }],
+          [{ coeff: C * D, sym: 'x' }, { coeff: C * E - F, sym: '' }]
+        );
         return {
-          promptText: `令 $a$ 成為公式 $\\dfrac{${a}+a}{${b}a} = \\dfrac{${c}x+${d}}{${e}}$ 的主項。`,
+          promptText: `令 $a$ 成為公式 $\\dfrac{${B} + a}{${C}a} = \\dfrac{${D}x + ${E}}{${F}}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${e}(${a} + a) = ${b}a(${c}x + ${d})`,
-            `\\text{【拆】 } ${a * e} + ${e}a = ${b * c}ax + ${b * d}a`,
-            `\\text{【調】 } ${a * e} = ${b * c}ax + ${fmtPoly([{ c: b * d - e, v: 'a' }])}`,
-            `\\text{【抽】 } ${a * e} = a(${fmtPoly([{ c: b * c, v: 'x' }, { c: b * d - e, v: '' }])})`,
+            `\\text{【乘】 } ${F}(${B} + a) = ${C}a(${D}x + ${E})`,
+            `\\text{【拆】 } ${B * F} + ${F}a = ${C * D}ax + ${C * E}a`,
+            `\\text{【調】 } ${B * F} = ${C * D}ax + ${formatPoly([{ coeff: C * E - F, sym: 'a' }])}`,
+            `\\text{【抽】 } ${B * F} = a(${formatPoly([{ coeff: C * D, sym: 'x' }, { coeff: C * E - F, sym: '' }])})`,
             `\\text{【除】 } a = ${ans}`
           ],
           answer: `a = ${ans}`
         };
       },
+
       L4_22() {
-        let a = randPos(2, 7), b = randPos(3, 7), c = randPos(2, 5);
-        while (b === c) b = randPos(3, 8);
-        const ans = simplifyFraction([{ c: b, v: 'x' }, { c: -a * c, v: '' }], [{ c: b, v: '' }, { c: -c, v: 'x' }]);
+        // 令 y 成為公式 (B - xy)/C = (x - y)/D 的主項
+        let B, C, D;
+        do {
+          B = randInt(2, 7);
+          C = pick([3, 5, 7]);
+          D = pick([2, 4, 6]);
+        } while (C === D);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B * D, sym: '' }, { coeff: -C, sym: 'x' }],
+          [{ coeff: D, sym: 'x' }, { coeff: -C, sym: '' }]
+        );
         return {
-          promptText: `令 $y$ 成為公式 $\\dfrac{${a}-xy}{${b}} = \\dfrac{x-y}{${c}}$ 的主項。`,
+          promptText: `令 $y$ 成為公式 $\\dfrac{${B} - xy}{${C}} = \\dfrac{x - y}{${D}}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${c}(${a} - xy) = ${b}(x - y)`,
-            `\\text{【拆】 } ${a * c} - ${c}xy = ${b}x - ${b}y`,
-            `\\text{【調】 } ${b}y - ${c}xy = ${b}x - ${a * c}`,
-            `\\text{【抽】 } y(${b} - ${c}x) = ${b}x - ${a * c}`,
+            `\\text{【乘】 } ${D}(${B} - xy) = ${C}(x - y)`,
+            `\\text{【拆】 } ${B * D} - ${D}xy = ${C}x - ${C}y`,
+            `\\text{【調】 } ${B * D} - ${C}x = ${D}xy - ${C}y`,
+            `\\text{【抽】 } ${B * D} - ${C}x = y(${D}x - ${C})`,
             `\\text{【除】 } y = ${ans}`
           ],
           answer: `y = ${ans}`
         };
       },
+
       L4_23() {
-        let a = randPos(4, 9), b = randPos(2, 5), c = randPos(2, 5), d = randPos(3, 7);
-        while (a * d === b) a = randPos(4, 10);
-        const ans = simplifyFraction([{ c: b * c - d, v: 'h' }], [{ c: a * d - b, v: '' }]);
+        // 令 k 成為公式 (Ak + h)/B = (k + Ch)/D 的主項
+        let A, B, C, D;
+        do {
+          A = randInt(4, 9);
+          B = pick([2, 3, 4]);
+          C = randInt(2, 5);
+          D = pick([3, 5, 7]);
+        } while (B === D || A * D === B);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B * C - D, sym: 'h' }],
+          [{ coeff: A * D - B, sym: '' }]
+        );
         return {
-          promptText: `令 $k$ 成為公式 $\\dfrac{${a}k+h}{${b}} = \\dfrac{k+${c}h}{${d}}$ 的主項。`,
+          promptText: `令 $k$ 成為公式 $\\dfrac{${A}k + h}{${B}} = \\dfrac{k + ${C}h}{${D}}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${d}(${a}k + h) = ${b}(k + ${c}h)`,
-            `\\text{【拆】 } ${a * d}k + ${d}h = ${b}k + ${b * c}h`,
-            `\\text{【調】 } ${a * d - b}k = ${fmtPoly([{ c: b * c - d, v: 'h' }])}`,
+            `\\text{【乘】 } ${D}(${A}k + h) = ${B}(k + ${C}h)`,
+            `\\text{【拆】 } ${A * D}k + ${D}h = ${B}k + ${B * C}h`,
+            `\\text{【調】 } ${formatPoly([{ coeff: A * D - B, sym: 'k' }])} = ${formatPoly([{ coeff: B * C - D, sym: 'h' }])}`,
             `\\text{【除】 } k = ${ans}`
           ],
           answer: `k = ${ans}`
         };
       },
+
       L4_24() {
-        const a = randPos(2, 6), b = randPos(3, 8), c = randPos(3, 7);
-        const ans = simplifyFraction([{ c: c, v: 'a' }, { c: a * c, v: '' }], [{ c: 1, v: 'a' }, { c: b, v: '' }]);
+        // 令 r 成為公式 (A + a)/r = (B + a)/C 的主項
+        const A = randInt(2, 6);
+        const B = randInt(2, 7);
+        const C = randInt(3, 8);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: C, sym: 'a' }, { coeff: A * C, sym: '' }],
+          [{ coeff: 1, sym: 'a' }, { coeff: B, sym: '' }]
+        );
         return {
-          promptText: `令 $r$ 成為公式 $\\dfrac{${a}+a}{r} = \\dfrac{${b}+a}{${c}}$ 的主項。`,
+          promptText: `令 $r$ 成為公式 $\\dfrac{${A} + a}{r} = \\dfrac{${B} + a}{${C}}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${c}(${a} + a) = r(${b} + a)`,
-            `\\text{【拆】 } ${a * c} + ${c}a = ${b}r + ar`,
-            `\\text{【抽】 } r(${b} + a) = ${c}a + ${a * c}`,
+            `\\text{【乘】 } ${C}(${A} + a) = r(${B} + a)`,
+            `\\text{【拆】 } ${A * C} + ${C}a = r(${B} + a)`,
             `\\text{【除】 } r = ${ans}`
           ],
           answer: `r = ${ans}`
         };
       },
+
       L4_25() {
-        const a = randPos(2, 6), b = randPos(2, 6), c = randPos(2, 5);
-        const ans = simplifyFraction([{ c: b, v: 'y' }], [{ c: a + c + 1, v: 'y' }, { c: a, v: '' }]);
+        // 令 w 成為公式 (A + y)/y = (B - Cw)/w 的主項
+        const A = randInt(2, 6);
+        const B = randInt(2, 6);
+        const C = randInt(2, 5);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: 'y' }],
+          [{ coeff: C + 1, sym: 'y' }, { coeff: A, sym: '' }]
+        );
         return {
-          promptText: `令 $w$ 成為公式 $\\dfrac{${a}+y}{y} = \\dfrac{${b}-${c}w}{w}$ 的主項。`,
+          promptText: `令 $w$ 成為公式 $\\dfrac{${A} + y}{y} = \\dfrac{${B} - ${C}w}{w}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } w(${a} + y) = y(${b} - ${c}w)`,
-            `\\text{【拆】 } ${a}w + wy = ${b}y - ${c}wy`,
-            `\\text{【調】 } ${a}w + ${c + 1}wy = ${b}y`,
-            `\\text{【抽】 } w(${a} + ${c + 1}y) = ${b}y`,
+            `\\text{【乘】 } w(${A} + y) = y(${B} - ${C}w)`,
+            `\\text{【拆】 } ${A}w + wy = ${B}y - ${C}wy`,
+            `\\text{【調】 } ${A}w + ${C + 1}wy = ${B}y`,
+            `\\text{【抽】 } w(${A} + ${C + 1}y) = ${B}y`,
             `\\text{【除】 } w = ${ans}`
           ],
           answer: `w = ${ans}`
         };
       },
 
-      // --- LEVEL SPECIAL ---
+      // ---------------- LEVEL SPECIAL ----------------
       LS_26() {
-        const a = randPos(2, 7), b = randPos(2, 7), c = randPos(2, 6);
-        const ans = simplifyFraction([{ c: a, v: 'x' }], [{ c: c, v: 'x' }, { c: -b, v: '' }]);
+        // 令 a 成為公式 A/a + B/x = C 的主項
+        const A = randInt(2, 6);
+        const B = randInt(2, 7);
+        const C = randInt(2, 6);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: A, sym: 'x' }],
+          [{ coeff: C, sym: 'x' }, { coeff: -B, sym: '' }]
+        );
         return {
-          promptText: `令 $a$ 成為公式 $\\dfrac{${a}}{a} + \\dfrac{${b}}{x} = ${c}$ 的主項。`,
+          promptText: `令 $a$ 成為公式 $\\dfrac{${A}}{a} + \\dfrac{${B}}{x} = ${C}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}x + ${b}a = ${c}ax`,
-            `\\text{【調】 } ${a}x = ${c}ax - ${b}a`,
-            `\\text{【抽】 } ${a}x = a(${c}x - ${b})`,
+            `\\text{【乘】 } ${A}x + ${B}a = ${C}ax`,
+            `\\text{【調】 } ${A}x = ${C}ax - ${B}a`,
+            `\\text{【抽】 } ${A}x = a(${C}x - ${B})`,
             `\\text{【除】 } a = ${ans}`
           ],
           answer: `a = ${ans}`
         };
       },
+
       LS_27() {
-        const a = randPos(2, 7), b = randPos(2, 6), c = randPos(2, 7);
-        const ans = simplifyFraction([{ c: a, v: 'x' }], [{ c: b, v: 'x' }, { c: c, v: '' }]);
+        // 令 y 成為公式 A/y = B + C/x 的主項
+        const A = randInt(2, 6);
+        const B = randInt(2, 7);
+        const C = randInt(2, 6);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: A, sym: 'x' }],
+          [{ coeff: B, sym: 'x' }, { coeff: C, sym: '' }]
+        );
         return {
-          promptText: `令 $y$ 成為公式 $\\dfrac{${a}}{y} = ${b} + \\dfrac{${c}}{x}$ 的主項。`,
+          promptText: `令 $y$ 成為公式 $\\dfrac{${A}}{y} = ${B} + \\dfrac{${C}}{x}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}x = ${b}xy + ${c}y`,
-            `\\text{【抽】 } ${a}x = y(${b}x + ${c})`,
+            `\\text{【乘】 } ${A}x = ${B}xy + ${C}y`,
+            `\\text{【抽】 } ${A}x = y(${B}x + ${C})`,
             `\\text{【除】 } y = ${ans}`
           ],
           answer: `y = ${ans}`
         };
       },
+
       LS_28() {
-        const a = randPos(3, 9), b = randPos(2, 7), c = randPos(2, 6);
-        const ans = simplifyFraction([{ c: a, v: 'h' }], [{ c: c, v: 'h' }, { c: b, v: '' }]);
+        // 令 k 成為公式 A/k - B/h = C 的主項
+        const A = randInt(3, 9);
+        const B = randInt(2, 7);
+        const C = randInt(2, 6);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: A, sym: 'h' }],
+          [{ coeff: C, sym: 'h' }, { coeff: B, sym: '' }]
+        );
         return {
-          promptText: `令 $k$ 成為公式 $\\dfrac{${a}}{k} - \\dfrac{${b}}{h} = ${c}$ 的主項。`,
+          promptText: `令 $k$ 成為公式 $\\dfrac{${A}}{k} - \\dfrac{${B}}{h} = ${C}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}h - ${b}k = ${c}hk`,
-            `\\text{【調】 } ${a}h = ${c}hk + ${b}k`,
-            `\\text{【抽】 } ${a}h = k(${c}h + ${b})`,
+            `\\text{【乘】 } ${A}h - ${B}k = ${C}hk`,
+            `\\text{【調】 } ${A}h = ${C}hk + ${B}k`,
+            `\\text{【抽】 } ${A}h = k(${C}h + ${B})`,
             `\\text{【除】 } k = ${ans}`
           ],
           answer: `k = ${ans}`
         };
       },
+
       LS_29() {
-        const a = randPos(2, 6), b = randPos(2, 6), c = randPos(2, 7);
-        const ans = simplifyFraction([{ c: b, v: 'a' }], [{ c: a, v: 'a' }, { c: -c, v: '' }]);
+        // 令 r 成為公式 A - B/r = C/a 的主項
+        const A = randInt(2, 6);
+        const B = randInt(2, 7);
+        const C = randInt(2, 7);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: B, sym: 'a' }],
+          [{ coeff: A, sym: 'a' }, { coeff: -C, sym: '' }]
+        );
         return {
-          promptText: `令 $r$ 成為公式 $${a} - \\dfrac{${b}}{r} = \\dfrac{${c}}{a}$ 的主項。`,
+          promptText: `令 $r$ 成為公式 $${A} - \\dfrac{${B}}{r} = \\dfrac{${C}}{a}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}ar - ${b}a = ${c}r`,
-            `\\text{【調】 } ${a}ar - ${c}r = ${b}a`,
-            `\\text{【抽】 } r(${a}a - ${c}) = ${b}a`,
+            `\\text{【乘】 } ${A}ar - ${B}a = ${C}r`,
+            `\\text{【調】 } ${A}ar - ${C}r = ${B}a`,
+            `\\text{【抽】 } r(${A}a - ${C}) = ${B}a`,
             `\\text{【除】 } r = ${ans}`
           ],
           answer: `r = ${ans}`
         };
       },
+
       LS_30() {
-        const a = randPos(2, 6), b = randPos(3, 8), c = randPos(2, 6);
-        const ans = simplifyFraction([{ c: -c, v: 'y' }], [{ c: b, v: 'y' }, { c: a, v: '' }]);
+        // 令 w 成為公式 A/y + B = -C/w 的主項
+        const A = randInt(2, 6);
+        const B = randInt(3, 8);
+        const C = randInt(2, 6);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: -C, sym: 'y' }],
+          [{ coeff: A, sym: '' }, { coeff: B, sym: 'y' }]
+        );
         return {
-          promptText: `令 $w$ 成為公式 $\\dfrac{${a}}{y} + ${b} = -\\dfrac{${c}}{w}$ 的主項。`,
+          promptText: `令 $w$ 成為公式 $\\dfrac{${A}}{y} + ${B} = -\\dfrac{${C}}{w}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}w + ${b}wy = -${c}y`,
-            `\\text{【抽】 } w(${a} + ${b}y) = -${c}y`,
+            `\\text{【乘】 } ${A}w + ${B}wy = -${C}y`,
+            `\\text{【抽】 } w(${A} + ${B}y) = -${C}y`,
             `\\text{【除】 } w = ${ans}`
           ],
           answer: `w = ${ans}`
         };
       },
 
-      // --- EXIT QUIZ ---
+      // ---------------- EXIT-QUIZ ----------------
       EQ_1() {
-        const a = randPos(3, 7), b = randPos(3, 7), c = randPos(2, 5), d = randPos(4, 12);
-        const ans = simplifyFraction([{ c: a * b, v: 'x' }, { c: -d, v: '' }], [{ c: 1, v: 'x' }, { c: a * c, v: '' }]);
+        // 令 y 成為公式 A(Bx - Cy) = D + xy 的主項
+        const A = randInt(2, 6);
+        const B = randInt(2, 6);
+        const C = randInt(2, 5);
+        const D = randInt(4, 12);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: A * B, sym: 'x' }, { coeff: -D, sym: '' }],
+          [{ coeff: 1, sym: 'x' }, { coeff: A * C, sym: '' }]
+        );
         return {
-          promptText: `令 $y$ 成為公式 $${a}(${b}x-${c}y) = ${d}+xy$ 的主項。`,
+          promptText: `令 $y$ 成為公式 $${A}(${B}x - ${C}y) = ${D} + xy$ 的主項。`,
           steps: [
-            `\\text{【拆】 } ${a * b}x - ${a * c}y = ${d} + xy`,
-            `\\text{【調】 } ${a * b}x - ${d} = xy + ${a * c}y`,
-            `\\text{【抽】 } ${a * b}x - ${d} = y(x + ${a * c})`,
+            `\\text{【拆】 } ${A * B}x - ${A * C}y = ${D} + xy`,
+            `\\text{【調】 } ${A * B}x - ${D} = xy + ${A * C}y`,
+            `\\text{【抽】 } ${A * B}x - ${D} = y(x + ${A * C})`,
             `\\text{【除】 } y = ${ans}`
           ],
           answer: `y = ${ans}`
         };
       },
+
       EQ_2() {
-        const a = randPos(3, 7), b = randPos(2, 5), c = randPos(4, 9), d = randPos(2, 6), e = randPos(2, 5);
-        const ans = simplifyFraction([{ c: a * e, v: 'a' }, { c: -c * d, v: '' }], [{ c: c + b * e, v: '' }]);
+        // 令 r 成為公式 (Aa - Br)/C = (r + D)/E 的主項
+        const A = randInt(3, 7);
+        const B = randInt(2, 6);
+        const C = pick([5, 7, 9]);
+        const D = randInt(2, 6);
+        const E = pick([2, 3, 4]);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: A * E, sym: 'a' }, { coeff: -C * D, sym: '' }],
+          [{ coeff: C + B * E, sym: '' }]
+        );
         return {
-          promptText: `令 $r$ 成為公式 $\\dfrac{${a}a-${b}r}{${c}} = \\dfrac{r+${d}}{${e}}$ 的主項。`,
+          promptText: `令 $r$ 成為公式 $\\dfrac{${A}a - ${B}r}{${C}} = \\dfrac{r + ${D}}{${E}}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${e}(${a}a - ${b}r) = ${c}(r + ${d})`,
-            `\\text{【拆】 } ${a * e}a - ${b * e}r = ${c}r + ${c * d}`,
-            `\\text{【調】 } ${a * e}a - ${c * d} = ${c + b * e}r`,
+            `\\text{【乘】 } ${E}(${A}a - ${B}r) = ${C}(r + ${D})`,
+            `\\text{【拆】 } ${A * E}a - ${B * E}r = ${C}r + ${C * D}`,
+            `\\text{【調】 } ${A * E}a - ${C * D} = ${C + B * E}r`,
             `\\text{【除】 } r = ${ans}`
           ],
           answer: `r = ${ans}`
         };
       },
+
       EQ_3() {
-        const a = randPos(2, 7), b = randPos(2, 4), c = randPos(2, 6), d = randPos(2, 5);
-        const ans = simplifyFraction([{ c: a, v: '' }, { c: -c, v: 'y' }], [{ c: b + d, v: 'y' }]);
+        // 令 x 成為公式 (A - Bxy)/y = C + Dx 的主項
+        const A = randInt(2, 7);
+        const B = randInt(2, 4);
+        const C = randInt(2, 6);
+        const D = randInt(2, 6);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: A, sym: '' }, { coeff: -C, sym: 'y' }],
+          [{ coeff: B + D, sym: 'y' }]
+        );
         return {
-          promptText: `令 $x$ 成為公式 $\\dfrac{${a}-${b}xy}{y} = ${c}+${d}x$ 的主項。`,
+          promptText: `令 $x$ 成為公式 $\\dfrac{${A} - ${B}xy}{y} = ${C} + ${D}x$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a} - ${b}xy = y(${c} + ${d}x)`,
-            `\\text{【拆】 } ${a} - ${b}xy = ${c}y + ${d}xy`,
-            `\\text{【調】 } ${a} - ${c}y = ${b + d}xy`,
+            `\\text{【乘】 } ${A} - ${B}xy = y(${C} + ${D}x)`,
+            `\\text{【拆】 } ${A} - ${B}xy = ${C}y + ${D}xy`,
+            `\\text{【調】 } ${A} - ${C}y = ${B + D}xy`,
             `\\text{【除】 } x = ${ans}`
           ],
           answer: `x = ${ans}`
         };
       },
+
       EQ_4() {
-        const a = randPos(2, 8), b = randPos(2, 5);
-        const ans = simplifyFraction([{ c: a, v: '' }], [{ c: b, v: '' }]);
+        // 令 h 成為公式 (A + hk)/h - B = k 的主項
+        const A = randInt(3, 9);
+        const B = randInt(2, 6);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: A, sym: '' }],
+          [{ coeff: B, sym: '' }]
+        );
         return {
-          promptText: `令 $h$ 成為公式 $\\dfrac{${a}+hk}{h} - ${b} = k$ 的主項。`,
+          promptText: `令 $h$ 成為公式 $\\dfrac{${A} + hk}{h} - ${B} = k$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a} + hk - ${b}h = hk`,
-            `\\text{【調】 } ${a} = ${b}h`,
+            `\\text{【乘】 } ${A} + hk - ${B}h = hk`,
+            `\\text{【調】 } ${A} = ${B}h`,
             `\\text{【除】 } h = ${ans}`
           ],
           answer: `h = ${ans}`
         };
       },
+
       EQ_5() {
-        const a = randPos(2, 7), b = randPos(2, 6), c = randPos(3, 8);
-        const ans = simplifyFraction([{ c: a, v: 'a' }], [{ c: c, v: 'a' }, { c: -b, v: '' }]);
+        // 令 w 成為公式 A/w + B/a = C 的主項
+        const A = randInt(3, 8);
+        const B = randInt(2, 6);
+        const C = randInt(3, 9);
+        const ans = buildSimplifiedFraction(
+          [{ coeff: A, sym: 'a' }],
+          [{ coeff: C, sym: 'a' }, { coeff: -B, sym: '' }]
+        );
         return {
-          promptText: `令 $w$ 成為公式 $\\dfrac{${a}}{w} + \\dfrac{${b}}{a} = ${c}$ 的主項。`,
+          promptText: `令 $w$ 成為公式 $\\dfrac{${A}}{w} + \\dfrac{${B}}{a} = ${C}$ 的主項。`,
           steps: [
-            `\\text{【乘】 } ${a}a + ${b}w = ${c}aw`,
-            `\\text{【調】 } ${a}a = ${c}aw - ${b}w`,
-            `\\text{【抽】 } ${a}a = w(${c}a - ${b})`,
+            `\\text{【乘】 } ${A}a + ${B}w = ${C}aw`,
+            `\\text{【調】 } ${A}a = ${C}aw - ${B}w`,
+            `\\text{【抽】 } ${A}a = w(${C}a - ${B})`,
             `\\text{【除】 } w = ${ans}`
           ],
           answer: `w = ${ans}`
@@ -1020,7 +1286,7 @@
     };
 
     // =========================================================================
-    // 3. 初始化 7 頁工作紙資料結構
+    // 2. 初始化 11 頁工作紙資料結構
     // =========================================================================
     function initWorksheetData() {
       const pageConfigs = [
@@ -1038,6 +1304,18 @@
         },
         {
           pageNumber: 2,
+          levelLabel: 'level 1 quiz',
+          hasMnemonic: false,
+          questions: [
+            { num: 1, genKey: 'L1_1' },
+            { num: 2, genKey: 'L1_2' },
+            { num: 3, genKey: 'L1_3' },
+            { num: 4, genKey: 'L1_4' },
+            { num: 5, genKey: 'L1_5' }
+          ]
+        },
+        {
+          pageNumber: 3,
           levelLabel: 'level 2',
           hasMnemonic: true,
           questions: [
@@ -1049,7 +1327,19 @@
           ]
         },
         {
-          pageNumber: 3,
+          pageNumber: 4,
+          levelLabel: 'level 2 quiz',
+          hasMnemonic: false,
+          questions: [
+            { num: 1, genKey: 'L2_6' },
+            { num: 2, genKey: 'L2_7' },
+            { num: 3, genKey: 'L2_8' },
+            { num: 4, genKey: 'L2_9' },
+            { num: 5, genKey: 'L2_10' }
+          ]
+        },
+        {
+          pageNumber: 5,
           levelLabel: 'level 3',
           hasMnemonic: true,
           questions: [
@@ -1061,7 +1351,19 @@
           ]
         },
         {
-          pageNumber: 4,
+          pageNumber: 6,
+          levelLabel: 'level 3 quiz',
+          hasMnemonic: false,
+          questions: [
+            { num: 1, genKey: 'L3_11' },
+            { num: 2, genKey: 'L3_12' },
+            { num: 3, genKey: 'L3_13' },
+            { num: 4, genKey: 'L3_14' },
+            { num: 5, genKey: 'L3_15' }
+          ]
+        },
+        {
+          pageNumber: 7,
           levelLabel: 'level 3.5',
           hasMnemonic: true,
           questions: [
@@ -1073,7 +1375,19 @@
           ]
         },
         {
-          pageNumber: 5,
+          pageNumber: 8,
+          levelLabel: 'level 3.5 quiz',
+          hasMnemonic: false,
+          questions: [
+            { num: 1, genKey: 'L35_16' },
+            { num: 2, genKey: 'L35_17' },
+            { num: 3, genKey: 'L35_18' },
+            { num: 4, genKey: 'L35_19' },
+            { num: 5, genKey: 'L35_20' }
+          ]
+        },
+        {
+          pageNumber: 9,
           levelLabel: 'level 4',
           hasMnemonic: true,
           questions: [
@@ -1085,7 +1399,7 @@
           ]
         },
         {
-          pageNumber: 6,
+          pageNumber: 10,
           levelLabel: 'level special',
           hasMnemonic: true,
           questions: [
@@ -1097,7 +1411,7 @@
           ]
         },
         {
-          pageNumber: 7,
+          pageNumber: 11,
           levelLabel: 'exit-quiz',
           hasMnemonic: false,
           questions: [
@@ -1124,7 +1438,7 @@
     }
 
     /**
-     * 建立緊湊型口訣方框 DOM（僅置於 Page 1 - Page 6 第 1 題右側）
+     * 建立緊湊型口訣方框 DOM（僅置於有口訣頁面的第 1 題右側）
      */
     function createMnemonicBox() {
       const box = document.createElement('div');
@@ -1333,7 +1647,7 @@
     }
 
     /**
-     * 渲染全卷 7 頁 A4（並僅顯示當前選取之頁面）
+     * 渲染全卷 11 頁 A4（並僅顯示當前選取之頁面）
      */
     function renderAllPages() {
       const wrapper = document.getElementById('pages-wrapper');
@@ -1348,7 +1662,7 @@
      * 綁定頂部控制列事件
      */
     function bindGlobalControls() {
-      // 頂部 7 個 Level 分頁切換按鈕
+      // 頂部 11 個 Level 分頁切換按鈕
       document.querySelectorAll('.level-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const targetIdx = Number(btn.getAttribute('data-page-idx'));
