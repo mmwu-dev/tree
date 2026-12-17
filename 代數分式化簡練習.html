@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>代數分式化簡練習</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- KaTeX CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Smooth accordion/drawer feel */
+    .solution-drawer {
+      transition: opacity 0.2s ease;
+    }
+
+    /* Ensure KaTeX display math aligns nicely */
+    .katex-display {
+      margin: 0.45em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.15em 0;
+    }
+
+    /* Dual-Mode A4 Print Styling */
+    @page {
+      size: A4 portrait;
+      margin: 10mm 12mm;
+    }
+
+    @media print {
+      body {
+        font-size: 12pt !important;
+        line-height: 1.5 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .katex {
+        font-size: 1.05em !important;
+      }
+
+      /* -------------------------------------------------------------
+         Student Worksheet Mode: Strictly 2 A4 Pages (Q1-5 & Q6-10)
+         ------------------------------------------------------------- */
+      body.print-student .screen-main-layout {
+        display: none !important;
+      }
+
+      body.print-student .student-print-pages {
+        display: block !important;
+      }
+
+      body.print-student .student-a4-page {
+        width: 100%;
+        height: 276mm;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #ffffff;
+      }
+
+      body.print-student .student-a4-page-1 {
+        page-break-after: always;
+        break-after: page;
+      }
+
+      body.print-student .student-page-header {
+        flex-shrink: 0;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 3mm;
+        margin-bottom: 3mm;
+      }
+
+      body.print-student .student-questions-stack {
+        flex: 1 1 0%;
+        display: flex;
+        flex-direction: column;
+        gap: 3mm;
+        min-height: 0;
+      }
+
+      body.print-student .student-q-slot {
+        flex: 1 1 0%;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 2.5mm 4mm;
+        min-height: 0;
+        box-sizing: border-box;
+      }
+
+      body.print-student .student-q-prompt {
+        display: flex;
+        align-items: center;
+        gap: 3mm;
+        flex-shrink: 0;
+      }
+
+      body.print-student .student-q-prompt .katex-display {
+        margin: 0 !important;
+        text-align: left !important;
+      }
+
+      body.print-student .student-q-blank {
+        flex: 1 1 0%;
+        margin-top: 1.5mm;
+        border-top: 1px dashed #e2e8f0;
+      }
+
+      /* -------------------------------------------------------------
+         Teacher Answer Key Mode: Natural Multi-Page Flow
+         ------------------------------------------------------------- */
+      body.print-teacher .student-print-pages {
+        display: none !important;
+      }
+
+      body.print-teacher .screen-main-layout {
+        display: block !important;
+      }
+
+      body.print-teacher .question-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px 20px !important;
+      }
+
+      body.print-teacher .question-card {
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        padding: 10px 14px !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      body.print-teacher .question-card .question-text {
+        font-size: 12pt !important;
+      }
+
+      body.print-teacher .print-student-header {
+        display: none !important;
+      }
+      body.print-teacher .print-teacher-badge {
+        display: inline !important;
+      }
+      body.print-teacher .working-space {
+        display: none !important;
+      }
+      body.print-teacher .solution-drawer {
+        display: block !important;
+        background: #ffffff !important;
+        border-top: 1px solid #cbd5e1 !important;
+        padding: 8px 0 0 0 !important;
+        margin-top: 8px !important;
+      }
+      body.print-teacher .answer-highlight {
+        background: #f1f5f9 !important;
+        border: 1px solid #64748b !important;
+        color: #000000 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Top Interactive Control Bar (Hidden in Print) -->
+  <header class="no-print sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold text-sm shadow-sm">
+          數
+        </span>
+        <span class="font-semibold text-slate-800 text-base">代數分式化簡練習</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-regen-all" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] transition shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          全部重新出題
+        </button>
+
+        <button id="btn-toggle-all" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition border border-slate-200 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span id="btn-toggle-all-text">顯示全部詳解</span>
+        </button>
+
+        <button id="btn-print-student" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          列印學生練習卷
+        </button>
+
+        <button id="btn-print-teacher" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-amber-600 text-white hover:bg-amber-700 transition shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          列印教師解答卷
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Worksheet Container (Screen View & Teacher Print View) -->
+  <main class="screen-main-layout print-container max-w-5xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- Clean Worksheet Header (No curriculum tags) -->
+    <section class="mb-6">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-slate-800 pb-3">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          代數分式化簡練習<span class="print-teacher-badge hidden text-lg font-semibold text-slate-700 ml-2">(教師解答卷)</span>
+        </h1>
+      </div>
+
+      <!-- Student Worksheet Info Fields (Only visible when printing in Student Mode) -->
+      <div class="print-student-header hidden mt-3 mb-2 text-sm text-slate-900 font-medium">
+        <div class="flex flex-wrap justify-between gap-y-2 gap-x-4">
+          <span>姓名：________________</span>
+          <span>班別：__________</span>
+          <span>學號：________</span>
+          <span>日期：______________</span>
+        </div>
+      </div>
+
+      <p class="mt-3 text-base font-medium text-slate-800">
+        化簡下列各代數分式：
+      </p>
+    </section>
+
+    <!-- Questions Grid (10 Questions, 2 columns on md+ and in print) -->
+    <section id="questions-grid" class="question-grid grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- Dynamically populated by JavaScript -->
+    </section>
+
+  </main>
+
+  <!-- Dedicated 2-Page A4 Student Worksheet Print Container (Hidden on Screen) -->
+  <div id="student-print-pages" class="student-print-pages hidden" aria-hidden="true">
+    <!-- Dynamically populated by JavaScript before printing -->
+  </div>
+
+  <script>
+    // =========================================================================
+    // Mathematical Helpers
+    // =========================================================================
+    function gcd(a, b) {
+      a = Math.abs(Math.round(a));
+      b = Math.abs(Math.round(b));
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a || 1;
+    }
+
+    function lcm(a, b) {
+      return Math.abs(a * b) / gcd(a, b);
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // Format linear term coeff*v (handles 1, -1, 0)
+    function fmtVarTerm(coeff, v, isFirst = false) {
+      if (coeff === 0) return '';
+      const absC = Math.abs(coeff);
+      const coefStr = absC === 1 ? '' : String(absC);
+      if (isFirst) {
+        return coeff < 0 ? `-${coefStr}${v}` : `${coefStr}${v}`;
+      }
+      return coeff < 0 ? `- ${coefStr}${v}` : `+ ${coefStr}${v}`;
+    }
+
+    // Format constant term
+    function fmtConstTerm(c, isFirst = false) {
+      if (c === 0) return isFirst ? '0' : '';
+      if (isFirst) return String(c);
+      return c < 0 ? `- ${Math.abs(c)}` : `+ ${c}`;
+    }
+
+    // Format linear expression a*v + b cleanly
+    function fmtLinear(a, v, b) {
+      if (a === 0) return String(b);
+      const partA = fmtVarTerm(a, v, true);
+      if (b === 0) return partA;
+      return `${partA} ${fmtConstTerm(b, false)}`;
+    }
+
+    // Format reduced fraction num/den as LaTeX (optional variable strings)
+    function fmtNumFrac(num, den, numVar = '', denVar = '') {
+      if (num === 0) return '0';
+      const sign = (num < 0) !== (den < 0) ? '-' : '';
+      let n = Math.abs(num);
+      let d = Math.abs(den);
+      const g = gcd(n, d);
+      n /= g;
+      d /= g;
+
+      const nCoef = (n === 1 && numVar !== '') ? '' : String(n);
+      const dCoef = (d === 1 && denVar !== '') ? '' : String(d);
+      const top = `${nCoef}${numVar}`;
+      const bot = `${dCoef}${denVar}`;
+
+      if (d === 1 && denVar === '') {
+        return `${sign}${top}`;
+      }
+      return `${sign}\\frac{${top}}{${bot}}`;
+    }
+
+    // =========================================================================
+    // 10 Algorithmic Question Generators
+    // Each returns { questionTex, steps: [string, ...], answerTex }
+    // =========================================================================
+
+    // 1. Division of monomial algebraic fractions with common variable factor in denominators
+    // e.g. \frac{6}{5m} \div \frac{2n}{9m}
+    function genQ1() {
+      const [v1, v2] = pick([['m', 'n'], ['x', 'y'], ['p', 'q'], ['a', 'b']]);
+      let a, b, c, d;
+      do {
+        a = randInt(2, 12);
+        b = randInt(2, 9);
+        c = randInt(2, 9);
+        d = randInt(2, 12);
+      } while (gcd(a, c) === 1 && gcd(b, d) === 1); // ensure at least some simplification
+
+      const rawNum = a * d;
+      const rawDen = b * c;
+      const g = gcd(rawNum, rawDen);
+      const finalNum = rawNum / g;
+      const finalDen = rawDen / g;
+
+      const questionTex = `\\frac{${a}}{${b}${v1}} \\div \\frac{${c}${v2}}{${d}${v1}}`;
+      const step1 = `= \\frac{${a}}{${b}${v1}} \\times \\frac{${d}${v1}}{${c}${v2}}`;
+      const step2 = `= \\frac{${rawNum}${v1}}{${rawDen}${v1}${v2}}`;
+      const answerTex = fmtNumFrac(finalNum, finalDen, '', v2);
+
+      return {
+        questionTex,
+        steps: [step1, step2],
+        answerTex
+      };
+    }
+
+    // 2. Addition of algebraic fractions with same binomial denominator (x+c)
+    // combined numerator factors to k(x+c) and cancels to an integer k
+    // e.g. \frac{x+9}{x+3} + \frac{2x}{x+3}
+    function genQ2() {
+      const v = pick(['x', 'y', 'a', 'k']);
+      const c = randInt(2, 7);
+      const k = randInt(2, 5);
+      // Split k*v into p*v + q*v
+      const p = randInt(1, k - 1);
+      const q = k - p;
+      const kc = k * c;
+
+      const num1 = fmtLinear(p, v, kc);
+      const num2 = fmtVarTerm(q, v, true);
+      const denom = `${v} + ${c}`;
+
+      const questionTex = `\\frac{${num1}}{${denom}} + \\frac{${num2}}{${denom}}`;
+      const step1 = `= \\frac{${num1} + ${num2}}{${denom}}`;
+      const step2 = `= \\frac{${k}${v} + ${kc}}{${denom}}`;
+      const step3 = `= \\frac{${k}(${denom})}{${denom}}`;
+      const answerTex = `${k}`;
+
+      return {
+        questionTex,
+        steps: [step1, step2, step3],
+        answerTex
+      };
+    }
+
+    // 3. Addition of algebraic fractions with monomial denominators that are multiples of each other
+    // e.g. \frac{5}{2p} + \frac{3}{6p}
+    function genQ3() {
+      const v = pick(['p', 'q', 'm', 'x']);
+      const a = randInt(2, 5);
+      const mult = pick([2, 3]);
+      const d1 = a;
+      const d2 = a * mult;
+      const n1 = randInt(1, 7);
+      let n2 = randInt(1, 7);
+      while (n1 * mult + n2 === 0) n2 = randInt(1, 7);
+
+      const newN1 = n1 * mult;
+      const sumN = newN1 + n2;
+      const g = gcd(sumN, d2);
+      const answerTex = fmtNumFrac(sumN, d2, '', v);
+
+      const questionTex = `\\frac{${n1}}{${d1}${v}} + \\frac{${n2}}{${d2}${v}}`;
+      const step1 = `= \\frac{${newN1}}{${d2}${v}} + \\frac{${n2}}{${d2}${v}}`;
+      const step2 = `= \\frac{${sumN}}{${d2}${v}}`;
+
+      const steps = g > 1 ? [step1, step2] : [step1];
+      return {
+        questionTex,
+        steps,
+        answerTex
+      };
+    }
+
+    // 4. Subtraction of algebraic fractions with same factorable binomial denominator d(v+c)
+    // numerator simplifies to k(v+c) and cancels (v+c)
+    // e.g. \frac{8a}{3a+6} - \frac{2a-12}{3a+6}
+    function genQ4() {
+      const v = pick(['a', 'x', 'm', 'n']);
+      const d = randInt(2, 5);
+      const c = randInt(2, 5);
+      const k = d * randInt(1, 3); // gives clean integer
+      const p = randInt(k + 1, k + 5);
+      const q = p - k;
+      const kc = k * c;
+
+      const denom = `${d}${v} + ${d * c}`;
+      const num1 = `${p}${v}`;
+      const num2 = `${fmtVarTerm(q, v, true)} - ${kc}`;
+
+      const questionTex = `\\frac{${num1}}{${denom}} - \\frac{${num2}}{${denom}}`;
+      const step1 = `= \\frac{${num1} - (${num2})}{${denom}}`;
+      const step2 = `= \\frac{${fmtVarTerm(k, v, true)} + ${kc}}{${d}(${v} + ${c})}`;
+      const step3 = `= \\frac{${k}(${v} + ${c})}{${d}(${v} + ${c})}`;
+      const answerTex = fmtNumFrac(k, d);
+
+      return {
+        questionTex,
+        steps: [step1, step2, step3],
+        answerTex
+      };
+    }
+
+    // 5. Multiplication of algebraic fractions with factorable binomial (a-b) and common monomial variable a
+    // e.g. \frac{4a-4b}{10a} \times \frac{9a}{a-b}
+    function genQ5() {
+      const [v1, v2] = pick([['a', 'b'], ['x', 'y'], ['m', 'n'], ['p', 'q']]);
+      let k, d1, n2;
+      do {
+        k = randInt(2, 8);
+        d1 = randInt(4, 12);
+        n2 = randInt(2, 11);
+      } while (gcd(k * n2, d1) === 1);
+
+      const rawNum = k * n2;
+      const answerTex = fmtNumFrac(rawNum, d1);
+
+      const questionTex = `\\frac{${k}${v1} - ${k}${v2}}{${d1}${v1}} \\times \\frac{${n2}${v1}}{${v1} - ${v2}}`;
+      const step1 = `= \\frac{${k}(${v1} - ${v2})}{${d1}${v1}} \\times \\frac{${n2}${v1}}{${v1} - ${v2}}`;
+      const step2 = `= \\frac{${rawNum}${v1}(${v1} - ${v2})}{${d1}${v1}(${v1} - ${v2})}`;
+
+      return {
+        questionTex,
+        steps: [step1, step2],
+        answerTex
+      };
+    }
+
+    // 6. Addition of algebraic fractions with same factorable binomial denominator d(v+c)
+    // numerator simplifies to k(v+c) and cancels (v+c) to leave a simple reduced fraction
+    // e.g. \frac{2a+5}{6a+12} + \frac{a+1}{6a+12}
+    function genQ6() {
+      const v = pick(['a', 'x', 'b', 'y']);
+      const k = randInt(2, 5);
+      const mult = pick([2, 3]);
+      const d = k * mult;
+      const c = randInt(2, 4);
+
+      const p = randInt(1, k - 1);
+      const q = k - p;
+      const kc = k * c;
+      const r1 = randInt(1, kc - 1);
+      const r2 = kc - r1;
+
+      const denom = `${d}${v} + ${d * c}`;
+      const num1 = fmtLinear(p, v, r1);
+      const num2 = fmtLinear(q, v, r2);
+
+      const questionTex = `\\frac{${num1}}{${denom}} + \\frac{${num2}}{${denom}}`;
+      const step1 = `= \\frac{${num1} + ${num2}}{${denom}}`;
+      const step2 = `= \\frac{${k}${v} + ${kc}}{${d}(${v} + ${c})}`;
+      const step3 = `= \\frac{${k}(${v} + ${c})}{${d}(${v} + ${c})}`;
+      const answerTex = fmtNumFrac(k, d);
+
+      return {
+        questionTex,
+        steps: [step1, step2, step3],
+        answerTex
+      };
+    }
+
+    // 7. Division of algebraic fractions with factorable binomial (m-n) and powers of m (m^2 and m)
+    // e.g. \frac{3m-3n}{4m^2} \div \frac{3(m-n)}{8m}
+    function genQ7() {
+      const [v1, v2] = pick([['m', 'n'], ['x', 'y'], ['a', 'b'], ['p', 'q']]);
+      const k = randInt(2, 6);
+      const d1 = randInt(2, 6);
+      const d2 = d1 * randInt(2, 4);
+
+      const rawNum = k * d2;
+      const rawDen = d1 * k;
+      const answerTex = fmtNumFrac(rawNum, rawDen, '', v1);
+
+      const questionTex = `\\frac{${k}${v1} - ${k}${v2}}{${d1}${v1}^2} \\div \\frac{${k}(${v1} - ${v2})}{${d2}${v1}}`;
+      const step1 = `= \\frac{${k}(${v1} - ${v2})}{${d1}${v1}^2} \\times \\frac{${d2}${v1}}{${k}(${v1} - ${v2})}`;
+      const step2 = `= \\frac{${d2}${v1}}{${d1}${v1}^2}`;
+
+      return {
+        questionTex,
+        steps: [step1, step2],
+        answerTex
+      };
+    }
+
+    // 8. Subtraction of algebraic fractions with common binomial factor (k+c) and different numerical coefficients
+    // e.g. \frac{6k}{3(k+5)} - \frac{3k}{5(k+5)}
+    function genQ8() {
+      const v = pick(['k', 'x', 'm', 'a']);
+      const c = randInt(2, 7);
+      const d1 = randInt(2, 4);
+      let d2 = randInt(3, 6);
+      while (d2 === d1) d2 = randInt(3, 6);
+
+      const n1 = randInt(2, 7);
+      const n2 = randInt(1, 5);
+
+      const L = lcm(d1, d2);
+      const m1 = L / d1;
+      const m2 = L / d2;
+      const top1 = n1 * m1;
+      const top2 = n2 * m2;
+      const diff = top1 - top2;
+
+      const finalDen = L;
+      const g = gcd(diff, finalDen);
+      const sign = diff < 0 ? '-' : '';
+      const absDiff = Math.abs(diff) / g;
+      const redDen = finalDen / g;
+
+      const topTex = absDiff === 0 ? '0' : `${absDiff === 1 ? '' : absDiff}${v}`;
+      const botTex = redDen === 1 ? `(${v} + ${c})` : `${redDen}(${v} + ${c})`;
+      const answerTex = absDiff === 0 ? '0' : `${sign}\\frac{${topTex}}{${botTex}}`;
+
+      const questionTex = `\\frac{${n1}${v}}{${d1}(${v} + ${c})} - \\frac{${n2}${v}}{${d2}(${v} + ${c})}`;
+      const step1 = `= \\frac{${top1}${v} - ${top2}${v}}{${L}(${v} + ${c})}`;
+      const step2 = `= \\frac{${fmtVarTerm(diff, v, true)}}{${L}(${v} + ${c})}`;
+
+      return {
+        questionTex,
+        steps: g > 1 && diff !== 0 ? [step1, step2] : [step1],
+        answerTex
+      };
+    }
+
+    // 9. Addition of algebraic fractions with two distinct linear binomial denominators (ax+b) and (cx+d)
+    // e.g. \frac{1}{3x+2} + \frac{2}{5x-4}
+    function genQ9() {
+      const v = pick(['x', 'y', 'a', 'k']);
+      const a = randInt(2, 5);
+      let c = randInt(2, 5);
+      while (c === a) c = randInt(2, 5);
+      const b = randInt(1, 5);
+      const d = -randInt(1, 5); // negative for nice contrast like 5x-4
+
+      const n1 = randInt(1, 3);
+      const n2 = randInt(1, 3);
+
+      const lin1 = fmtLinear(a, v, b);
+      const lin2 = fmtLinear(c, v, d);
+
+      const exp1 = fmtLinear(n1 * c, v, n1 * d);
+      const exp2 = fmtLinear(n2 * a, v, n2 * b);
+
+      const totalA = n1 * c + n2 * a;
+      const totalB = n1 * d + n2 * b;
+      const combined = fmtLinear(totalA, v, totalB);
+
+      const questionTex = `\\frac{${n1}}{${lin1}} + \\frac{${n2}}{${lin2}}`;
+      const step1 = `= \\frac{${n1}(${lin2}) + ${n2}(${lin1})}{(${lin1})(${lin2})}`;
+      const step2 = `= \\frac{${exp1} + ${exp2}}{(${lin1})(${lin2})}`;
+      const answerTex = `\\frac{${combined}}{(${lin1})(${lin2})}`;
+
+      return {
+        questionTex,
+        steps: [step1, step2],
+        answerTex
+      };
+    }
+
+    // 10. Subtraction of algebraic fractions with conjugate linear binomial denominators (ak-b) and (ak+b)
+    // e.g. \frac{5}{3k-4} - \frac{2}{3k+4}
+    function genQ10() {
+      const v = pick(['k', 'x', 'm', 'a']);
+      const a = randInt(2, 5);
+      const b = randInt(1, 5);
+      const n1 = randInt(3, 6);
+      const n2 = randInt(1, n1 - 1);
+
+      const lin1 = fmtLinear(a, v, -b);
+      const lin2 = fmtLinear(a, v, b);
+
+      const t1 = n1 * a;
+      const t2 = n1 * b;
+      const t3 = n2 * a;
+      const t4 = n2 * b;
+
+      const totalA = t1 - t3;
+      const totalB = t2 + t4;
+      const combined = fmtLinear(totalA, v, totalB);
+
+      const questionTex = `\\frac{${n1}}{${lin1}} - \\frac{${n2}}{${lin2}}`;
+      const step1 = `= \\frac{${n1}(${lin2}) - ${n2}(${lin1})}{(${lin1})(${lin2})}`;
+      const step2 = `= \\frac{${t1}${v} + ${t2} - ${t3}${v} + ${t4}}{(${lin1})(${lin2})}`;
+      const answerTex = `\\frac{${combined}}{(${lin1})(${lin2})}`;
+
+      return {
+        questionTex,
+        steps: [step1, step2],
+        answerTex
+      };
+    }
+
+    const generators = [genQ1, genQ2, genQ3, genQ4, genQ5, genQ6, genQ7, genQ8, genQ9, genQ10];
+    let questionsState = [];
+    let allSolutionsOpen = false;
+
+    // =========================================================================
+    // Rendering & KaTeX Integration
+    // =========================================================================
+    function renderMathIn(el) {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function buildQuestionCardHTML(qObj, index) {
+      const qNum = index + 1;
+      const isOpen = qObj.open;
+      const stepsHTML = qObj.steps
+        .map((s) => `<div class="text-slate-700 my-1">$$${s}$$</div>`)
+        .join('');
+
+      return `
+        <article id="q-card-${index}" class="question-card bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+          <div>
+            <!-- Clean Question Header: ONLY number + actions (no category tags) -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 w-full min-w-0">
+                <span class="font-bold text-slate-900 text-base shrink-0 pt-2">${qNum}.</span>
+                <div class="question-text w-full overflow-x-auto text-slate-900">
+                  $$${qObj.questionTex}$$
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Per-question Interactive Buttons (Hidden in Print) -->
+          <div class="no-print flex items-center justify-end gap-2 mt-3 pt-3 border-t border-slate-100">
+            <button type="button" onclick="refreshSingle(${index})"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              換一題
+            </button>
+            <button type="button" onclick="toggleSingle(${index})"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium ${isOpen ? 'text-indigo-700 bg-indigo-50 border-indigo-200' : 'text-indigo-600 bg-white border-indigo-200 hover:bg-indigo-50'} border transition cursor-pointer">
+              ${isOpen ? '隱藏詳解' : '顯示詳解'}
+            </button>
+          </div>
+
+          <!-- Blank Working Space (Only visible in Student Print Mode) -->
+          <div class="working-space hidden"></div>
+
+          <!-- Expandable Step-by-Step Solution Drawer -->
+          <div class="solution-drawer ${isOpen ? '' : 'hidden'} mt-3 pt-3 border-t border-slate-100 bg-slate-50/80 rounded-lg px-3.5 pb-3">
+            <div class="text-xs font-semibold text-slate-500 mb-1">詳解：</div>
+            <div class="overflow-x-auto text-sm">
+              ${stepsHTML}
+              <div class="answer-highlight mt-2 inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg px-3 py-1.5 text-sm font-semibold">
+                <span>$= ${qObj.answerTex}$</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAll() {
+      const grid = document.getElementById('questions-grid');
+      grid.innerHTML = questionsState.map((q, idx) => buildQuestionCardHTML(q, idx)).join('');
+      renderMathIn(grid);
+    }
+
+    function renderSingle(index) {
+      const oldCard = document.getElementById(`q-card-${index}`);
+      if (!oldCard) return;
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = buildQuestionCardHTML(questionsState[index], index);
+      const newCard = wrapper.firstElementChild;
+      oldCard.replaceWith(newCard);
+      renderMathIn(newCard);
+    }
+
+    function updateToggleAllButtonText() {
+      const textEl = document.getElementById('btn-toggle-all-text');
+      const anyClosed = questionsState.some((q) => !q.open);
+      allSolutionsOpen = !anyClosed;
+      textEl.textContent = allSolutionsOpen ? '隱藏全部詳解' : '顯示全部詳解';
+    }
+
+    // =========================================================================
+    // Actions
+    // =========================================================================
+    function generateAllQuestions() {
+      questionsState = generators.map((fn) => ({
+        ...fn(),
+        open: allSolutionsOpen
+      }));
+      renderAll();
+    }
+
+    function refreshSingle(index) {
+      const wasOpen = questionsState[index].open;
+      questionsState[index] = {
+        ...generators[index](),
+        open: wasOpen
+      };
+      renderSingle(index);
+    }
+
+    function toggleSingle(index) {
+      questionsState[index].open = !questionsState[index].open;
+      renderSingle(index);
+      updateToggleAllButtonText();
+    }
+
+    function toggleAll() {
+      allSolutionsOpen = !allSolutionsOpen;
+      questionsState.forEach((q) => (q.open = allSolutionsOpen));
+      renderAll();
+      updateToggleAllButtonText();
+    }
+
+    function printStudentWorksheet() {
+      const printRoot = document.getElementById('student-print-pages');
+
+      const buildSlotHTML = (qObj, index) => `
+        <div class="student-q-slot">
+          <div class="student-q-prompt">
+            <span class="font-bold text-slate-900 text-base shrink-0">${index + 1}.</span>
+            <div class="text-slate-900">$$${qObj.questionTex}$$</div>
+          </div>
+          <div class="student-q-blank"></div>
+        </div>
+      `;
+
+      const page1Slots = questionsState.slice(0, 5).map((q, i) => buildSlotHTML(q, i)).join('');
+      const page2Slots = questionsState.slice(5, 10).map((q, i) => buildSlotHTML(q, i + 5)).join('');
+
+      printRoot.innerHTML = `
+        <section class="student-a4-page student-a4-page-1">
+          <header class="student-page-header">
+            <div class="flex items-baseline justify-between gap-4">
+              <h1 class="text-2xl font-bold tracking-tight text-slate-900">代數分式化簡練習</h1>
+              <span class="text-xs text-slate-500">第 1 頁 / 共 2 頁</span>
+            </div>
+            <div class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm font-medium text-slate-900">
+              <span>姓名：__________________</span>
+              <span>班別：__________</span>
+              <span>學號：________</span>
+              <span>日期：______________</span>
+            </div>
+            <p class="mt-1.5 text-sm font-medium text-slate-800">化簡下列各代數分式。</p>
+          </header>
+          <div class="student-questions-stack">
+            ${page1Slots}
+          </div>
+        </section>
+
+        <section class="student-a4-page">
+          <div class="flex justify-end text-xs text-slate-500 mb-2">
+            <span>第 2 頁 / 共 2 頁</span>
+          </div>
+          <div class="student-questions-stack">
+            ${page2Slots}
+          </div>
+        </section>
+      `;
+
+      renderMathIn(printRoot);
+
+      document.body.classList.remove('print-teacher');
+      document.body.classList.add('print-student');
+      window.print();
+    }
+
+    function printTeacherAnswerKey() {
+      const prevOpen = questionsState.map((q) => q.open);
+      questionsState.forEach((q) => (q.open = true));
+      renderAll();
+
+      document.body.classList.remove('print-student');
+      document.body.classList.add('print-teacher');
+      window.print();
+
+      // Restore previous screen state after print dialog closes
+      setTimeout(() => {
+        questionsState.forEach((q, i) => (q.open = prevOpen[i]));
+        renderAll();
+        updateToggleAllButtonText();
+      }, 300);
+    }
+
+    // =========================================================================
+    // Initialization
+    // =========================================================================
+    document.getElementById('btn-regen-all').addEventListener('click', generateAllQuestions);
+    document.getElementById('btn-toggle-all').addEventListener('click', toggleAll);
+    document.getElementById('btn-print-student').addEventListener('click', printStudentWorksheet);
+    document.getElementById('btn-print-teacher').addEventListener('click', printTeacherAnswerKey);
+
+    // Wait for KaTeX auto-render to load before initial render
+    window.addEventListener('load', () => {
+      generateAllQuestions();
+    });
+  </script>
+</body>
+</html>
