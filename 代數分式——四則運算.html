@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>代數分式——四則運算</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- KaTeX v0.16.11 CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <!-- Traditional Chinese Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-tc: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", "Heiti TC", sans-serif;
+    }
+
+    body {
+      font-family: var(--font-tc);
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* KaTeX display & spacing refinements */
+    .katex {
+      font-size: 1.15em;
+    }
+
+    .question-math .katex {
+      font-size: 1.24em;
+    }
+
+    .step-line {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-height: 2.5rem;
+      padding: 0.25rem 0;
+    }
+
+    .step-eq {
+      font-family: "Times New Roman", KaTeX_Main, serif;
+      font-size: 1.15em;
+      color: #475569;
+      user-select: none;
+      width: 1.1rem;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* Final step screen highlight */
+    .step-line.is-final .step-math {
+      background-color: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 0.5rem;
+      padding: 0.25rem 0.7rem;
+      color: #1e3a8a;
+    }
+
+    /* Screen visibility of collapsed solution drawers */
+    .solution-drawer.is-collapsed {
+      display: none;
+    }
+
+    /* Print header is hidden on screen */
+    .print-header {
+      display: none;
+    }
+
+    .print-footer {
+      display: none;
+    }
+
+    /* Screen A4 Sheet Preview Styling */
+    .a4-sheet {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06);
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    @media (min-width: 768px) {
+      .sheet-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* =====================================================================
+       A4 DUAL-MODE STRICT 2-PAGE PRINT STYLES
+       ===================================================================== */
+    @page {
+      size: A4 portrait;
+      margin: 10mm 12mm;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 12pt !important;
+        line-height: 1.45 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* Hide all interactive / screen-only elements */
+      .no-print {
+        display: none !important;
+      }
+
+      /* Main container reset for print */
+      .worksheet-shell {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      /* Strict 2-Page A4 Containers (297mm - 20mm vertical margins = 277mm; 274mm prevents spillover) */
+      .a4-sheet {
+        background: #ffffff !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        height: 274mm !important;
+        max-height: 274mm !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+        box-sizing: border-box !important;
+      }
+
+      .print-page-1 {
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+
+      .print-page-2 {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+
+      /* Show A4 Exam Header on Page 1 */
+      .print-header {
+        display: block !important;
+        width: 100%;
+        flex-shrink: 0;
+        margin-bottom: 4pt;
+      }
+
+      .print-header-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12pt;
+        padding-bottom: 8pt;
+        border-bottom: 2px solid #111827;
+      }
+
+      .print-title-block {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5pt;
+      }
+
+      .print-title {
+        font-size: 19pt;
+        font-weight: 700;
+        color: #000000;
+        line-height: 1.2;
+        margin: 0;
+      }
+
+      /* Teacher badge appears ONLY in print-teacher mode */
+      .print-teacher-badge {
+        display: none;
+        border: 1.5px solid #000000;
+        border-radius: 5px;
+        padding: 1.5pt 9pt;
+        font-size: 10pt;
+        font-weight: 600;
+        color: #000000;
+      }
+
+      body.print-teacher .print-teacher-badge {
+        display: inline-block;
+      }
+
+      .print-meta-grid {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 5pt 12pt;
+        font-size: 10.5pt;
+        color: #000000;
+        padding-top: 1pt;
+      }
+
+      .meta-line {
+        display: inline-block;
+        border-bottom: 1px solid #111827;
+        min-width: 72pt;
+        height: 11pt;
+      }
+
+      .print-instruction {
+        font-size: 12pt;
+        font-weight: 700;
+        color: #000000;
+        margin-top: 6pt;
+        margin-bottom: 2pt;
+      }
+
+      /* 2-Column x 3-Row Equal-Height Grid filling 100% of remaining A4 page height */
+      .sheet-grid {
+        flex: 1 1 auto !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        grid-template-rows: repeat(3, 1fr) !important;
+        gap: 0 !important;
+        width: 100% !important;
+        min-height: 0 !important;
+      }
+
+      /* Question cells flattened into spacious exam grid boxes */
+      .question-card {
+        background: #ffffff !important;
+        border: none !important;
+        border-bottom: 1px solid #d1d5db !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 7pt 9pt !important;
+        margin: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        height: 100% !important;
+        box-sizing: border-box !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        overflow: hidden !important;
+      }
+
+      /* Subtle vertical dashed divider on left-column cells (odd children: 1, 3, 5) */
+      .sheet-grid .question-card:nth-child(odd) {
+        border-right: 1px dashed #e5e7eb !important;
+      }
+
+      /* Clean bottom row border */
+      .sheet-grid .question-card:nth-child(5),
+      .sheet-grid .question-card:nth-child(6) {
+        border-bottom: 1px solid #d1d5db !important;
+      }
+
+      .question-row {
+        display: flex !important;
+        align-items: baseline !important;
+        flex-shrink: 0 !important;
+      }
+
+      .question-num {
+        font-size: 12pt !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+        min-width: 1.9rem !important;
+      }
+
+      .question-math,
+      .question-math .katex {
+        font-size: 12pt !important;
+        color: #000000 !important;
+      }
+
+      /* Page Footer at bottom of each A4 page */
+      .print-footer {
+        display: flex !important;
+        justify-content: flex-end !important;
+        align-items: center !important;
+        flex-shrink: 0 !important;
+        padding-top: 4pt !important;
+        font-size: 9.5pt !important;
+        color: #4b5563 !important;
+      }
+
+      /* Student Mode: hide solution drawers so entire cell height is blank working area */
+      body.print-student .solution-drawer {
+        display: none !important;
+      }
+
+      /* Teacher Mode: force all solution drawers visible & cleanly indented within 2 pages */
+      body.print-teacher .solution-drawer,
+      body.print-teacher .solution-drawer.is-collapsed {
+        display: block !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        margin: 4pt 0 0 0 !important;
+        padding: 0 0 0 1.85rem !important;
+      }
+
+      body.print-teacher .step-line {
+        min-height: 17pt !important;
+        padding: 1pt 0 !important;
+        gap: 0.35rem !important;
+      }
+
+      body.print-teacher .step-eq {
+        color: #000000 !important;
+        font-size: 11pt !important;
+        width: 0.9rem !important;
+      }
+
+      body.print-teacher .step-math,
+      body.print-teacher .step-math .katex {
+        font-size: 11pt !important;
+        color: #000000 !important;
+      }
+
+      body.print-teacher .step-line.is-final .step-math {
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        color: #000000 !important;
+        font-weight: 700 !important;
+      }
+    }
+  </style>
+</head>
+<body class="print-student min-h-screen">
+
+  <div class="worksheet-shell max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
+
+    <!-- ===================================================================
+         STICKY SCREEN HEADER & ACTION BAR (Hidden on Print)
+         =================================================================== -->
+    <header class="no-print sticky top-3 z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-6 mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            代數分式——四則運算
+          </h1>
+          <p class="text-sm sm:text-base font-medium text-slate-600 mt-1">
+            化簡下列各式：
+          </p>
+        </div>
+
+        <!-- Primary Action Toolbar -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="regenerateAll()"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            全部重新出題
+          </button>
+
+          <button
+            type="button"
+            id="toggle-all-btn"
+            onclick="toggleAllSolutions()"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            顯示 / 隱藏全部詳解
+          </button>
+
+          <button
+            type="button"
+            onclick="printMode('student')"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-800 hover:bg-slate-50 border border-slate-300 shadow-xs transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            列印學生練習卷（2版A4）
+          </button>
+
+          <button
+            type="button"
+            onclick="printMode('teacher')"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            列印教師解答卷
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
+        <span>共 12 題（第 1–6 題於第 1 版 A4，第 7–12 題於第 2 版 A4），雙欄三列排版預留充足作答空間。</span>
+        <span id="visible-counter" class="font-medium text-slate-600">已展開詳解：0 / 12</span>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         TWO EXPLICIT A4 PAGE CONTAINERS (Q1–Q6 on Page 1, Q7–Q12 on Page 2)
+         =================================================================== -->
+    <main id="questions-container">
+      <!-- A4 Page 1: Header + Q1 to Q6 -->
+      <section class="a4-sheet print-page-1">
+        <div class="no-print flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 pb-2 border-b border-slate-100">
+          <span>A4 第 1 頁預覽（第 1 – 6 題）</span>
+          <span>雙欄 × 三列（每題預留充足解題空間）</span>
+        </div>
+
+        <!-- Print-Only Header (Shown ONLY in @media print on Page 1) -->
+        <div class="print-header">
+          <div class="print-header-top">
+            <div class="print-title-block">
+              <h1 class="print-title">代數分式——四則運算</h1>
+              <div class="print-teacher-badge">教師解答卷（附詳細步驟）</div>
+            </div>
+            <div class="print-meta-grid">
+              <div>姓名：<span class="meta-line"></span></div>
+              <div>班別：<span class="meta-line"></span></div>
+              <div>學號：<span class="meta-line"></span></div>
+              <div>繳交日期：<span class="meta-line"></span></div>
+            </div>
+          </div>
+          <div class="print-instruction">化簡下列各式：</div>
+        </div>
+
+        <!-- Grid for Questions 1 to 6 -->
+        <div id="grid-page-1" class="sheet-grid"></div>
+
+        <!-- Print-Only Page 1 Footer -->
+        <div class="print-footer">第 1 頁，共 2 頁</div>
+      </section>
+
+      <!-- A4 Page 2: Q7 to Q12 -->
+      <section class="a4-sheet print-page-2">
+        <div class="no-print flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 pb-2 border-b border-slate-100">
+          <span>A4 第 2 頁預覽（第 7 – 12 題）</span>
+          <span>雙欄 × 三列（每題預留充足解題空間）</span>
+        </div>
+
+        <!-- Grid for Questions 7 to 12 -->
+        <div id="grid-page-2" class="sheet-grid"></div>
+
+        <!-- Print-Only Page 2 Footer -->
+        <div class="print-footer">第 2 頁，共 2 頁</div>
+      </section>
+    </main>
+
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. MATHEMATICAL & ALGEBRAIC FORMATTING UTILITIES
+       ========================================================================= */
+
+    /** Greatest common divisor (always returns positive integer >= 1) */
+    function gcd(a, b) {
+      let x = Math.abs(Math.trunc(a));
+      let y = Math.abs(Math.trunc(b));
+      if (x === 0 && y === 0) return 1;
+      while (y !== 0) {
+        const t = y;
+        y = x % y;
+        x = t;
+      }
+      return x;
+    }
+
+    /** Least common multiple (always positive) */
+    function lcm(a, b) {
+      const x = Math.abs(Math.trunc(a));
+      const y = Math.abs(Math.trunc(b));
+      if (x === 0 || y === 0) return 0;
+      return (x / gcd(x, y)) * y;
+    }
+
+    /** Random integer in [min, max] inclusive */
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    /** Random element from an array */
+    function randPick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    /** Random sign: +1 or -1 */
+    function randSign() {
+      return Math.random() < 0.5 ? 1 : -1;
+    }
+
+    /** Format variable raised to positive integer power */
+    function fmtVarPow(v, p) {
+      if (p <= 0) return "";
+      return p === 1 ? v : `${v}^{${p}}`;
+    }
+
+    /** Format a single term inside a sum/difference expression */
+    function fmtTerm(coeff, varTex, isFirst = true) {
+      if (coeff === 0) return "";
+      const absC = Math.abs(coeff);
+      const signPrefix = isFirst
+        ? coeff < 0 ? "-" : ""
+        : coeff < 0 ? "- " : "+ ";
+      if (!varTex) {
+        return `${signPrefix}${absC}`;
+      }
+      const coeffPart = absC === 1 ? "" : String(absC);
+      return `${signPrefix}${coeffPart}${varTex}`;
+    }
+
+    /** Format a linear binomial c1*v1 + c2*v2 cleanly */
+    function fmtLinear(c1, v1, c2, v2 = "") {
+      const parts = [];
+      if (c1 !== 0) parts.push(fmtTerm(c1, v1, true));
+      if (c2 !== 0) parts.push(fmtTerm(c2, v2, parts.length === 0));
+      return parts.length > 0 ? parts.join(" ") : "0";
+    }
+
+    /** Format a monomial given coefficient and list of [varName, power] pairs */
+    function fmtMono(coeff, varsList = []) {
+      if (coeff === 0) return "0";
+      const varStr = varsList
+        .filter(([, p]) => p > 0)
+        .map(([v, p]) => fmtVarPow(v, p))
+        .join("");
+      if (!varStr) return String(coeff);
+      if (coeff === 1) return varStr;
+      if (coeff === -1) return `-${varStr}`;
+      return `${coeff}${varStr}`;
+    }
+
+    /** Format fraction using \dfrac, dropping denominator if it equals "1" */
+    function fmtFrac(numTex, denTex) {
+      if (denTex === "1") return numTex;
+      return `\\dfrac{${numTex}}{${denTex}}`;
+    }
+
+    /** Format a signed fraction with optional leading negative sign */
+    function fmtSignedFrac(sign, numTex, denTex) {
+      const frac = fmtFrac(numTex, denTex);
+      return sign < 0 ? `-${frac}` : frac;
+    }
+
+    /** Format a parenthesized linear factor raised to a positive power */
+    function fmtLinearPow(expr, p) {
+      return p === 1 ? `(${expr})` : `(${expr})^{${p}}`;
+    }
+
+    /** Format coeff * (expr)^p, omitting coeff when it equals 1 */
+    function fmtFactorExpr(coeff, expr, p = 1) {
+      const base = fmtLinearPow(expr, p);
+      return coeff === 1 ? base : `${coeff}${base}`;
+    }
+
+    /** Simplify a two-variable monomial fraction (num * v1^p1n * v2^p2n) / (den * v1^p1d * v2^p2d) */
+    function fmtSimplifiedMonoFrac(num, den, v1, p1n, p1d, v2, p2n, p2d) {
+      const sign = num * den < 0 ? -1 : 1;
+      const g = gcd(num, den);
+      const rn = Math.abs(num) / g;
+      const rd = Math.abs(den) / g;
+      const e1 = p1n - p1d;
+      const e2 = p2n - p2d;
+
+      const nVars = [];
+      const dVars = [];
+      if (e1 > 0) nVars.push([v1, e1]);
+      else if (e1 < 0) dVars.push([v1, -e1]);
+      if (e2 > 0) nVars.push([v2, e2]);
+      else if (e2 < 0) dVars.push([v2, -e2]);
+
+      const numTex = fmtMono(rn, nVars);
+      const denTex = fmtMono(rd, dVars);
+      return fmtSignedFrac(sign, numTex, denTex);
+    }
+
+    /* =========================================================================
+       2. ALGORITHMIC QUESTION GENERATORS (Q1 – Q12)
+       ========================================================================= */
+
+    /** Q1: Monomial fraction multiplication — e.g. (2a)/(9b) * (3b^2)/(8a^2) */
+    function genQ1() {
+      const [v1, v2] = randPick([
+        ["a", "b"],
+        ["x", "y"],
+        ["m", "n"],
+        ["p", "q"],
+        ["h", "k"]
+      ]);
+
+      let c1 = 2, d1 = 9, c2 = 3, d2 = 8;
+      for (let i = 0; i < 300; i++) {
+        const tc1 = randInt(2, 10);
+        const td1 = randInt(2, 12);
+        const tc2 = randInt(2, 10);
+        const td2 = randInt(2, 12);
+        if (gcd(tc1, td1) !== 1 || gcd(tc2, td2) !== 1) continue;
+        if (gcd(tc1, td2) === 1 && gcd(tc2, td1) === 1) continue;
+        const g = gcd(tc1 * tc2, td1 * td2);
+        if ((tc1 * tc2) / g === (td1 * td2) / g) continue;
+        c1 = tc1; d1 = td1; c2 = tc2; d2 = td2;
+        break;
+      }
+
+      const pPairs = [[1, 2], [2, 1], [1, 3], [3, 1], [2, 3], [3, 2]];
+      const [p1, p2] = randPick(pPairs);
+      const oppositePairs = p1 < p2 ? [[2, 1], [3, 1], [3, 2]] : [[1, 2], [1, 3], [2, 3]];
+      const [q2, q1] = randPick(oppositePairs);
+
+      const qTex =
+        `${fmtFrac(fmtMono(c1, [[v1, p1]]), fmtMono(d1, [[v2, q1]]))} ` +
+        `\\times ` +
+        `${fmtFrac(fmtMono(c2, [[v2, q2]]), fmtMono(d2, [[v1, p2]]))}`;
+
+      const prodNum = c1 * c2;
+      const prodDen = d1 * d2;
+      const g = gcd(prodNum, prodDen);
+      const rn = prodNum / g;
+      const rd = prodDen / g;
+
+      const step1 = fmtFrac(
+        fmtMono(prodNum, [[v1, p1], [v2, q2]]),
+        fmtMono(prodDen, [[v1, p2], [v2, q1]])
+      );
+      const ansTex = fmtSimplifiedMonoFrac(prodNum, prodDen, v1, p1, p2, v2, q2, q1);
+      const steps = [step1];
+      if (g > 1) {
+        const step2 = fmtFrac(
+          fmtMono(rn, [[v1, p1], [v2, q2]]),
+          fmtMono(rd, [[v1, p2], [v2, q1]])
+        );
+        if (step2 !== ansTex) steps.push(step2);
+      }
+      steps.push(ansTex);
+
+      return { questionTex: qTex, steps, answerTex: ansTex };
+    }
+
+    /** Q2: Binomial multiplication with common-factor extraction — e.g. (x+2y)/(x-2y) * (x-2y)^2/(5x+10y) */
+    function genQ2() {
+      const [v1, v2] = randPick([
+        ["x", "y"],
+        ["a", "b"],
+        ["p", "q"],
+        ["u", "v"]
+      ]);
+
+      const a = Math.random() < 0.65 ? 1 : randInt(2, 3);
+      let m = randInt(1, 5);
+      while (gcd(a, m) !== 1) m = randInt(1, 5);
+      const s1 = randSign();
+      const k = randInt(2, 7);
+
+      const A = fmtLinear(a, v1, s1 * m, v2);
+      const B = fmtLinear(a, v1, -s1 * m, v2);
+      const Aexp = fmtLinear(k * a, v1, k * s1 * m, v2);
+
+      const frac1 = fmtFrac(A, B);
+      const frac2 = fmtFrac(fmtLinearPow(B, 2), Aexp);
+      const frac2Factored = fmtFrac(fmtLinearPow(B, 2), `${k}(${A})`);
+
+      const swapped = Math.random() < 0.4;
+      const qTex = swapped ? `${frac2} \\times ${frac1}` : `${frac1} \\times ${frac2}`;
+      const step1 = swapped
+        ? `${frac2Factored} \\times ${frac1}`
+        : `${frac1} \\times ${frac2Factored}`;
+      const ansTex = fmtFrac(B, String(k));
+
+      return { questionTex: qTex, steps: [step1, ansTex], answerTex: ansTex };
+    }
+
+    /** Q3: Binomial fraction division — e.g. 4(s+t)/(s-t)^2 ÷ 10(s+t)/3(s-t) */
+    function genQ3() {
+      const [v1, v2] = randPick([
+        ["s", "t"],
+        ["a", "b"],
+        ["x", "y"],
+        ["m", "n"],
+        ["p", "q"]
+      ]);
+
+      const s1 = randSign();
+      const A = fmtLinear(1, v1, s1, v2);
+      const B = fmtLinear(1, v1, -s1, v2);
+
+      let c1 = 4, c2 = 10, d2 = 3;
+      for (let i = 0; i < 300; i++) {
+        const tc1 = randInt(2, 12);
+        const tc2 = randInt(2, 12);
+        const td2 = randInt(2, 9);
+        if (gcd(tc2, td2) !== 1) continue;
+        if (gcd(tc1, tc2) === 1) continue;
+        const g = gcd(tc1 * td2, tc2);
+        if ((tc1 * td2) / g === 1 && tc2 / g === 1) continue;
+        c1 = tc1; c2 = tc2; d2 = td2;
+        break;
+      }
+
+      const [p1, p2] = randPick([[2, 1], [3, 2], [3, 1], [1, 2]]);
+      const qTex =
+        `${fmtFrac(fmtFactorExpr(c1, A, 1), fmtLinearPow(B, p1))} ` +
+        `\\div ` +
+        `${fmtFrac(fmtFactorExpr(c2, A, 1), fmtFactorExpr(d2, B, p2))}`;
+
+      const step1 =
+        `${fmtFrac(fmtFactorExpr(c1, A, 1), fmtLinearPow(B, p1))} ` +
+        `\\times ` +
+        `${fmtFrac(fmtFactorExpr(d2, B, p2), fmtFactorExpr(c2, A, 1))}`;
+
+      const prodNum = c1 * d2;
+      const prodDen = c2;
+      const step2 = fmtFrac(
+        `${prodNum}(${A})${fmtLinearPow(B, p2)}`,
+        `${prodDen}(${A})${fmtLinearPow(B, p1)}`
+      );
+
+      const g = gcd(prodNum, prodDen);
+      const rn = prodNum / g;
+      const rd = prodDen / g;
+      const dp = p1 - p2;
+
+      const ansTex = dp > 0
+        ? fmtFrac(String(rn), fmtFactorExpr(rd, B, dp))
+        : fmtFrac(fmtFactorExpr(rn, B, -dp), String(rd));
+
+      return { questionTex: qTex, steps: [step1, step2, ansTex], answerTex: ansTex };
+    }
+
+    /** Q4: Division with linear factor extraction and monomial powers — e.g. (3a-4b)/(8a^2) ÷ (6a-8b)/(4a) */
+    function genQ4() {
+      const [v1, v2] = randPick([
+        ["a", "b"],
+        ["x", "y"],
+        ["m", "n"],
+        ["p", "q"],
+        ["u", "v"]
+      ]);
+
+      let u = randInt(1, 5);
+      let w = randInt(1, 5);
+      while (gcd(u, w) !== 1) {
+        u = randInt(1, 5);
+        w = randInt(1, 5);
+      }
+      const sgn = randSign();
+      const k = randInt(2, 5);
+
+      const L = fmtLinear(u, v1, sgn * w, v2);
+      const Lexp = fmtLinear(k * u, v1, sgn * k * w, v2);
+
+      let d1 = 8, d2 = 4;
+      for (let i = 0; i < 200; i++) {
+        const td1 = randInt(2, 12);
+        const td2 = randInt(2, 12);
+        if (gcd(td1, td2) === 1 || td1 === td2) continue;
+        d1 = td1; d2 = td2;
+        break;
+      }
+
+      const [p1, p2] = randPick([[2, 1], [3, 1], [3, 2], [1, 2]]);
+      const qTex =
+        `${fmtFrac(L, fmtMono(d1, [[v1, p1]]))} ` +
+        `\\div ` +
+        `${fmtFrac(Lexp, fmtMono(d2, [[v1, p2]]))}`;
+
+      const step1 =
+        `${fmtFrac(L, fmtMono(d1, [[v1, p1]]))} ` +
+        `\\times ` +
+        `${fmtFrac(fmtMono(d2, [[v1, p2]]), `${k}(${L})`)}`;
+
+      const prodDen = d1 * k;
+      const step2 = fmtFrac(
+        fmtMono(d2, [[v1, p2]]),
+        fmtMono(prodDen, [[v1, p1]])
+      );
+
+      const ansTex = fmtSimplifiedMonoFrac(d2, prodDen, v1, p2, p1, v2, 0, 0);
+      return { questionTex: qTex, steps: [step1, step2, ansTex], answerTex: ansTex };
+    }
+
+    /** Q5: Addition with identical linear denominator simplifying to an integer — e.g. (y-9)/(y-3) + 2y/(y-3) */
+    function genQ5() {
+      const v = randPick(["y", "x", "a", "m", "n", "t"]);
+      const k = randInt(2, 6);
+      const m = randInt(2, 6);
+      const sgn = randSign();
+      const c1 = randInt(1, k - 1);
+      const c2 = k - c1;
+
+      const den = fmtLinear(1, v, sgn * m);
+      const n1 = fmtLinear(c1, v, sgn * k * m);
+      const n2 = fmtMono(c2, [[v, 1]]);
+
+      const swapped = Math.random() < 0.35;
+      const qTex = swapped
+        ? `${fmtFrac(n2, den)} + ${fmtFrac(n1, den)}`
+        : `${fmtFrac(n1, den)} + ${fmtFrac(n2, den)}`;
+
+      const step1 = fmtFrac(swapped ? `${n2} + ${n1}` : `${n1} + ${n2}`, den);
+      const step2 = fmtFrac(fmtLinear(k, v, sgn * k * m), den);
+      const step3 = fmtFrac(`${k}(${den})`, den);
+      const ansTex = String(k);
+
+      return { questionTex: qTex, steps: [step1, step2, step3, ansTex], answerTex: ansTex };
+    }
+
+    /** Q6: Subtraction with identical linear denominator and sign distribution — e.g. 3x/(x+2) - (x-4)/(x+2) */
+    function genQ6() {
+      const v = randPick(["x", "y", "a", "m", "n", "t"]);
+      const k = randInt(2, 5);
+      const m = randInt(1, 5);
+      const sgn = randSign();
+      const q = randInt(1, 4);
+      const p = k + q;
+
+      const den = fmtLinear(1, v, sgn * m);
+      const n1 = fmtMono(p, [[v, 1]]);
+      const n2 = fmtLinear(q, v, -sgn * k * m);
+
+      const qTex = `${fmtFrac(n1, den)} - ${fmtFrac(n2, den)}`;
+      const step1 = fmtFrac(`${n1} - (${n2})`, den);
+      const step2 = fmtFrac(
+        `${n1} ${fmtTerm(-q, v, false)} ${fmtTerm(sgn * k * m, "", false)}`,
+        den
+      );
+      const step3 = fmtFrac(fmtLinear(k, v, sgn * k * m), den);
+      const step4 = fmtFrac(`${k}(${den})`, den);
+      const ansTex = String(k);
+
+      return { questionTex: qTex, steps: [step1, step2, step3, step4, ansTex], answerTex: ansTex };
+    }
+
+    /** Q7: Addition with monomial denominators (one divides the other) — e.g. 1/a + 2/(5a) */
+    function genQ7() {
+      const v = randPick(["a", "b", "x", "y", "m", "n", "t"]);
+
+      let d1 = 1, d2 = 5, c1 = 1, c2 = 2;
+      for (let i = 0; i < 200; i++) {
+        const base = randInt(1, 3);
+        const mult = randInt(2, 6);
+        let td1 = base;
+        let td2 = base * mult;
+        if (Math.random() < 0.5) [td1, td2] = [td2, td1];
+        const tc1 = randInt(1, 4);
+        const tc2 = randInt(1, 5);
+        if (gcd(tc1, td1) !== 1 || gcd(tc2, td2) !== 1) continue;
+        const L = lcm(td1, td2);
+        const numSum = tc1 * (L / td1) + tc2 * (L / td2);
+        if (numSum === L) continue;
+        d1 = td1; d2 = td2; c1 = tc1; c2 = tc2;
+        break;
+      }
+
+      const L = lcm(d1, d2);
+      const m1 = L / d1;
+      const m2 = L / d2;
+      const num1 = c1 * m1;
+      const num2 = c2 * m2;
+      const numSum = num1 + num2;
+      const g = gcd(numSum, L);
+      const rn = numSum / g;
+      const rd = L / g;
+
+      const denL = fmtMono(L, [[v, 1]]);
+      const qTex =
+        `${fmtFrac(String(c1), fmtMono(d1, [[v, 1]]))} + ` +
+        `${fmtFrac(String(c2), fmtMono(d2, [[v, 1]]))}`;
+
+      const step1 = `${fmtFrac(String(num1), denL)} + ${fmtFrac(String(num2), denL)}`;
+      const step2 = fmtFrac(String(numSum), denL);
+      const ansTex = fmtFrac(String(rn), fmtMono(rd, [[v, 1]]));
+      const steps = g > 1 ? [step1, step2, ansTex] : [step1, ansTex];
+
+      return { questionTex: qTex, steps, answerTex: ansTex };
+    }
+
+    /** Q8: Subtraction with monomial denominators requiring LCM — e.g. 5/(12x) - 3/(8x) */
+    function genQ8() {
+      const v = randPick(["x", "y", "a", "b", "m", "n", "k"]);
+
+      let d1 = 12, d2 = 8, c1 = 5, c2 = 3;
+      for (let i = 0; i < 400; i++) {
+        const td1 = randInt(4, 18);
+        const td2 = randInt(4, 18);
+        if (td1 === td2) continue;
+        if (td1 % td2 === 0 || td2 % td1 === 0) continue;
+        if (gcd(td1, td2) === 1) continue;
+        const L = lcm(td1, td2);
+        if (L > 48) continue;
+        const tc1 = randInt(1, 7);
+        const tc2 = randInt(1, 7);
+        if (gcd(tc1, td1) !== 1 || gcd(tc2, td2) !== 1) continue;
+        const diff = tc1 * (L / td1) - tc2 * (L / td2);
+        if (diff <= 0) continue;
+        d1 = td1; d2 = td2; c1 = tc1; c2 = tc2;
+        break;
+      }
+
+      const L = lcm(d1, d2);
+      const num1 = c1 * (L / d1);
+      const num2 = c2 * (L / d2);
+      const diff = num1 - num2;
+      const g = gcd(diff, L);
+      const rn = diff / g;
+      const rd = L / g;
+
+      const denL = fmtMono(L, [[v, 1]]);
+      const qTex =
+        `${fmtFrac(String(c1), fmtMono(d1, [[v, 1]]))} - ` +
+        `${fmtFrac(String(c2), fmtMono(d2, [[v, 1]]))}`;
+
+      const step1 = `${fmtFrac(String(num1), denL)} - ${fmtFrac(String(num2), denL)}`;
+      const step2 = fmtFrac(`${num1} - ${num2}`, denL);
+      const step3 = fmtFrac(String(diff), denL);
+      const ansTex = fmtFrac(String(rn), fmtMono(rd, [[v, 1]]));
+      const steps = g > 1 ? [step1, step2, step3, ansTex] : [step1, step2, ansTex];
+
+      return { questionTex: qTex, steps, answerTex: ansTex };
+    }
+
+    /** Q9: Linear binomial + monomial denominator — e.g. 4/(1-2y) + 2/y */
+    function genQ9() {
+      const v = randPick(["y", "x", "m", "n", "t"]);
+      const isAdd = Math.random() < 0.7;
+
+      let a = 1, b = 2, c1 = 4, c2 = 2;
+      const exactCancel = Math.random() < 0.65;
+      for (let i = 0; i < 200; i++) {
+        const ta = randInt(1, 4);
+        const tb = randInt(2, 5);
+        if (gcd(ta, tb) !== 1) continue;
+        const tc2 = randInt(1, 4);
+        const tc1 = exactCancel ? tc2 * tb : randInt(1, 8);
+        if (tc1 === 0) continue;
+        if (!exactCancel) {
+          const nv = tc1 - tc2 * tb;
+          const nc = isAdd ? tc2 * ta : -tc2 * ta;
+          const dbSign = isAdd ? -tb : tb;
+          if (nc * dbSign === nv * ta) continue;
+        }
+        a = ta; b = tb; c1 = tc1; c2 = tc2;
+        break;
+      }
+
+      const den1 = isAdd ? fmtLinear(a, "", -b, v) : fmtLinear(a, "", b, v);
+      const op = isAdd ? "+" : "-";
+      const qTex = `${fmtFrac(String(c1), den1)} ${op} ${fmtFrac(String(c2), v)}`;
+
+      const denProd = `${v}(${den1})`;
+      const c1Label = c1 === 1 ? "" : String(c1);
+      const c2Label = c2 === 1 ? "" : String(c2);
+
+      const step1 = fmtFrac(`${c1Label}${v} ${op} ${c2Label}(${den1})`, denProd);
+      const expandedConst = isAdd ? c2 * a : -c2 * a;
+      const step2 = fmtFrac(
+        `${fmtMono(c1, [[v, 1]])} ${fmtTerm(expandedConst, "", false)} ${fmtTerm(-c2 * b, v, false)}`,
+        denProd
+      );
+
+      const nv = c1 - c2 * b;
+      const nc = expandedConst;
+      const steps = [step1, step2];
+      let ansTex;
+
+      if (nv === 0) {
+        if (nc < 0) {
+          steps.push(fmtFrac(String(nc), denProd));
+          ansTex = `-${fmtFrac(String(Math.abs(nc)), denProd)}`;
+          steps.push(ansTex);
+        } else {
+          ansTex = fmtFrac(String(nc), denProd);
+          steps.push(ansTex);
+        }
+      } else if (nv < 0 && nc < 0) {
+        steps.push(fmtFrac(fmtLinear(nv, v, nc), denProd));
+        ansTex = `-${fmtFrac(fmtLinear(-nv, v, -nc), denProd)}`;
+        steps.push(ansTex);
+      } else {
+        const numFinal = nc > 0 && nv < 0
+          ? fmtLinear(nc, "", nv, v)
+          : fmtLinear(nv, v, nc);
+        ansTex = fmtFrac(numFinal, denProd);
+        steps.push(ansTex);
+      }
+
+      return { questionTex: qTex, steps, answerTex: ansTex };
+    }
+
+    /** Q10: Monomial denominator minus linear binomial denominator — e.g. 6/m - 5/(m+2) */
+    function genQ10() {
+      const v = randPick(["m", "n", "x", "y", "a", "p"]);
+      const c2 = randInt(1, 6);
+      const c1 = c2 + randInt(1, 5);
+      const k = randInt(1, 5);
+      const sgn = randSign();
+
+      const den2 = fmtLinear(1, v, sgn * k);
+      const denProd = `${v}(${den2})`;
+      const qTex = `${fmtFrac(String(c1), v)} - ${fmtFrac(String(c2), den2)}`;
+
+      const c2Label = c2 === 1 ? "" : String(c2);
+      const step1 = fmtFrac(`${c1}(${den2}) - ${c2Label}${v}`, denProd);
+      const step2 = fmtFrac(
+        `${fmtLinear(c1, v, c1 * sgn * k)} - ${fmtMono(c2, [[v, 1]])}`,
+        denProd
+      );
+      const ansTex = fmtFrac(fmtLinear(c1 - c2, v, c1 * sgn * k), denProd);
+
+      return { questionTex: qTex, steps: [step1, step2, ansTex], answerTex: ansTex };
+    }
+
+    /** Q11: Distinct non-monic linear denominators (coprime leading coeffs) — e.g. 4/(2x-5) + 6/(4-3x) */
+    function genQ11() {
+      const v = randPick(["x", "y", "a", "m", "t"]);
+      const coprimePairs = [[2, 3], [3, 2], [2, 5], [5, 2], [3, 4], [4, 3], [3, 5]];
+
+      let a1 = 2, a2 = 3, b1 = 5, b2 = 4, c1 = 4, c2 = 6;
+      for (let i = 0; i < 300; i++) {
+        const [ta1, ta2] = randPick(coprimePairs);
+        const k = randInt(1, 3);
+        const tc1 = k * ta1;
+        const tc2 = k * ta2;
+        const tb1 = randInt(1, 9);
+        const tb2 = randInt(1, 9);
+        if (gcd(ta1, tb1) !== 1 || gcd(ta2, tb2) !== 1) continue;
+        const constNum = tc1 * tb2 - tc2 * tb1;
+        if (constNum === 0 || Math.abs(constNum) > 36) continue;
+        a1 = ta1; a2 = ta2; b1 = tb1; b2 = tb2; c1 = tc1; c2 = tc2;
+        break;
+      }
+
+      const den1 = fmtLinear(a1, v, -b1);
+      const den2 = fmtLinear(b2, "", -a2, v);
+      const denProd = `(${den1})(${den2})`;
+      const qTex = `${fmtFrac(String(c1), den1)} + ${fmtFrac(String(c2), den2)}`;
+
+      const step1 = fmtFrac(`${c1}(${den2}) + ${c2}(${den1})`, denProd);
+      const step2 = fmtFrac(
+        `${c1 * b2} ${fmtTerm(-c1 * a2, v, false)} ${fmtTerm(c2 * a1, v, false)} ${fmtTerm(-c2 * b1, "", false)}`,
+        denProd
+      );
+      const constNum = c1 * b2 - c2 * b1;
+      const steps = [step1, step2];
+      let ansTex;
+
+      if (constNum < 0) {
+        steps.push(fmtFrac(String(constNum), denProd));
+        ansTex = `-${fmtFrac(String(Math.abs(constNum)), denProd)}`;
+        steps.push(ansTex);
+      } else {
+        ansTex = fmtFrac(String(constNum), denProd);
+        steps.push(ansTex);
+      }
+
+      return { questionTex: qTex, steps, answerTex: ansTex };
+    }
+
+    /** Q12: Distinct non-monic linear denominators (multiple leading coeffs) — e.g. 8/(4x-7) + 4/(3-2x) */
+    function genQ12() {
+      const v = randPick(["x", "y", "a", "m", "n"]);
+      const multPairs = [[4, 2], [2, 4], [6, 2], [2, 6], [6, 3], [3, 6], [4, 2]];
+      const isAdd = Math.random() < 0.7;
+
+      let a1 = 4, a2 = 2, b1 = 7, b2 = 3, c1 = 8, c2 = 4;
+      for (let i = 0; i < 300; i++) {
+        const [ta1, ta2] = randPick(multPairs);
+        const g = gcd(ta1, ta2);
+        const r1 = ta1 / g;
+        const r2 = ta2 / g;
+        const k = randInt(2, 4);
+        const tc1 = k * r1;
+        const tc2 = k * r2;
+        const tb1 = randInt(1, 9);
+        const tb2 = randInt(1, 9);
+        if (gcd(ta1, tb1) !== 1 || gcd(ta2, tb2) !== 1) continue;
+        const constNum = isAdd ? tc1 * tb2 - tc2 * tb1 : tc2 * tb1 - tc1 * tb2;
+        if (constNum === 0 || Math.abs(constNum) > 40) continue;
+        a1 = ta1; a2 = ta2; b1 = tb1; b2 = tb2; c1 = tc1; c2 = tc2;
+        break;
+      }
+
+      const den1 = fmtLinear(a1, v, -b1);
+      const den2 = isAdd ? fmtLinear(b2, "", -a2, v) : fmtLinear(a2, v, -b2);
+      const denProd = `(${den1})(${den2})`;
+      const op = isAdd ? "+" : "-";
+      const qTex = `${fmtFrac(String(c1), den1)} ${op} ${fmtFrac(String(c2), den2)}`;
+
+      const step1 = fmtFrac(`${c1}(${den2}) ${op} ${c2}(${den1})`, denProd);
+      const step2 = isAdd
+        ? fmtFrac(
+            `${c1 * b2} ${fmtTerm(-c1 * a2, v, false)} ${fmtTerm(c2 * a1, v, false)} ${fmtTerm(-c2 * b1, "", false)}`,
+            denProd
+          )
+        : fmtFrac(
+            `${fmtMono(c1 * a2, [[v, 1]])} ${fmtTerm(-c1 * b2, "", false)} ${fmtTerm(-c2 * a1, v, false)} ${fmtTerm(c2 * b1, "", false)}`,
+            denProd
+          );
+
+      const constNum = isAdd ? c1 * b2 - c2 * b1 : c2 * b1 - c1 * b2;
+      const steps = [step1, step2];
+      let ansTex;
+
+      if (constNum < 0) {
+        steps.push(fmtFrac(String(constNum), denProd));
+        ansTex = `-${fmtFrac(String(Math.abs(constNum)), denProd)}`;
+        steps.push(ansTex);
+      } else {
+        ansTex = fmtFrac(String(constNum), denProd);
+        steps.push(ansTex);
+      }
+
+      return { questionTex: qTex, steps, answerTex: ansTex };
+    }
+
+    const GENERATORS = [
+      genQ1, genQ2, genQ3, genQ4,
+      genQ5, genQ6, genQ7, genQ8,
+      genQ9, genQ10, genQ11, genQ12
+    ];
+
+    /* =========================================================================
+       3. APPLICATION STATE & RENDERING CONTROLLERS
+       ========================================================================= */
+
+    const state = {
+      questions: new Array(12).fill(null),
+      expanded: new Array(12).fill(false)
+    };
+
+    /**
+     * Render KaTeX expressions inside a DOM element immediately
+     */
+    function renderMathIn(el) {
+      if (!el) return;
+      try {
+        if (typeof renderMathInElement === "function") {
+          renderMathInElement(el, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false }
+            ],
+            throwOnError: false,
+            strict: false
+          });
+        }
+      } catch (err) {
+        console.error("KaTeX render error:", err);
+      }
+    }
+
+    /**
+     * Update the screen counter showing how many solutions are expanded
+     */
+    function updateExpandedCounter() {
+      const counterEl = document.getElementById("visible-counter");
+      if (counterEl) {
+        const count = state.expanded.filter(Boolean).length;
+        counterEl.textContent = `已展開詳解：${count} / 12`;
+      }
+    }
+
+    /**
+     * Build or refresh a single question card at index `idx` (0..11)
+     */
+    function renderQuestionCard(idx) {
+      const qData = state.questions[idx];
+      const isExpanded = state.expanded[idx];
+      const numLabel = `${idx + 1}.`;
+      const targetGridId = idx < 6 ? "grid-page-1" : "grid-page-2";
+
+      let card = document.getElementById(`q-card-${idx}`);
+      if (!card) {
+        card = document.createElement("article");
+        card.id = `q-card-${idx}`;
+        card.className = "question-card bg-slate-50/40 border border-slate-200 rounded-xl p-4 sm:p-5 transition";
+        document.getElementById(targetGridId).appendChild(card);
+      }
+
+      const stepsHtml = qData.steps
+        .map((stepTex, sIdx) => {
+          const isFinal = sIdx === qData.steps.length - 1;
+          return `
+            <div class="step-line ${isFinal ? "is-final" : ""}">
+              <span class="step-eq">=</span>
+              <div class="step-math overflow-x-auto">$${stepTex}$</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      card.innerHTML = `
+        <div class="question-row flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-baseline gap-2.5 min-w-0">
+            <span class="question-num text-base sm:text-lg font-bold text-slate-900 select-none shrink-0 w-7">
+              ${numLabel}
+            </span>
+            <div class="question-math text-slate-900 overflow-x-auto py-1">
+              $${qData.questionTex}$
+            </div>
+          </div>
+
+          <div class="no-print flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+            <button
+              type="button"
+              onclick="regenerateSingle(${idx})"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              換一題
+            </button>
+
+            <button
+              type="button"
+              id="toggle-btn-${idx}"
+              onclick="toggleSingleSolution(${idx})"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium ${
+                isExpanded
+                  ? "bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
+                  : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
+              } transition cursor-pointer"
+            >
+              ${isExpanded ? "隱藏詳解" : "詳解"}
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="sol-drawer-${idx}"
+          class="solution-drawer ${isExpanded ? "" : "is-collapsed"} mt-3 pt-3 pl-3 sm:pl-8 pr-2.5 pb-1.5 bg-white border border-slate-200/90 rounded-lg"
+        >
+          ${stepsHtml}
+        </div>
+      `;
+
+      // Pre-render KaTeX immediately (both question and solution drawer)
+      renderMathIn(card);
+    }
+
+    /**
+     * Regenerate a single question index
+     */
+    function regenerateSingle(idx) {
+      state.questions[idx] = GENERATORS[idx]();
+      renderQuestionCard(idx);
+    }
+
+    /**
+     * Regenerate all 12 questions
+     */
+    function regenerateAll() {
+      for (let i = 0; i < 12; i++) {
+        state.questions[i] = GENERATORS[i]();
+        renderQuestionCard(i);
+      }
+      updateExpandedCounter();
+    }
+
+    /**
+     * Toggle an individual question's solution drawer
+     */
+    function toggleSingleSolution(idx) {
+      state.expanded[idx] = !state.expanded[idx];
+      const drawer = document.getElementById(`sol-drawer-${idx}`);
+      const btn = document.getElementById(`toggle-btn-${idx}`);
+
+      if (drawer) {
+        drawer.classList.toggle("is-collapsed", !state.expanded[idx]);
+      }
+      if (btn) {
+        btn.textContent = state.expanded[idx] ? "隱藏詳解" : "詳解";
+        btn.className = `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium ${
+          state.expanded[idx]
+            ? "bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
+            : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
+        } transition cursor-pointer`;
+      }
+      updateExpandedCounter();
+    }
+
+    /**
+     * Toggle all 12 solution drawers at once
+     */
+    function toggleAllSolutions() {
+      const anyCollapsed = state.expanded.some((v) => !v);
+      const targetState = anyCollapsed;
+
+      for (let i = 0; i < 12; i++) {
+        if (state.expanded[i] !== targetState) {
+          toggleSingleSolution(i);
+        }
+      }
+    }
+
+    /**
+     * Dual-mode A4 Print Trigger ('student' | 'teacher')
+     */
+    function printMode(mode) {
+      document.body.classList.remove("print-student", "print-teacher");
+      document.body.classList.add(`print-${mode}`);
+
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          window.print();
+        }, 80);
+      });
+    }
+
+    /* =========================================================================
+       4. INITIALIZATION
+       ========================================================================= */
+    window.addEventListener("DOMContentLoaded", () => {
+      document.body.classList.add("print-student");
+      regenerateAll();
+    });
+  </script>
+</body>
+</html>
