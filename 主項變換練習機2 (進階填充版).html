@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>主項變換練習機 (進階填充版)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX for crisp math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #f3f6fb;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .math-main .katex { font-size: 1.7rem; }
+    @media (min-width: 640px) {
+      .math-main .katex { font-size: 2.2rem; }
+    }
+    .math-step .katex { font-size: 1.2rem; }
+    @media (min-width: 640px) {
+      .math-step .katex { font-size: 1.38rem; }
+    }
+
+    /* Interactive fill-in-the-blank input styling */
+    .blank-input {
+      font-family: 'Inter', 'Noto Sans TC', monospace;
+      font-weight: 700;
+      text-align: center;
+      border-width: 2px;
+      border-radius: 0.75rem;
+      padding: 0.25rem 0.5rem;
+      min-width: 3.4rem;
+      max-width: 9rem;
+      transition: all 0.16s ease;
+      outline: none;
+    }
+    .blank-input:focus {
+      border-color: #4f46e5;
+      background-color: #eef2ff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+    }
+    .blank-input.is-wrong {
+      border-color: #e11d48 !important;
+      background-color: #fff1f2 !important;
+      color: #9f1239;
+    }
+    .blank-input.is-correct {
+      border-color: #059669 !important;
+      background-color: #ecfdf5 !important;
+      color: #065f46;
+    }
+
+    /* Fraction visual layout inside fill card */
+    .frac-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2rem;
+    }
+    .frac-num {
+      padding-bottom: 0.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .frac-bar {
+      width: 100%;
+      min-width: 3.2rem;
+      height: 2.5px;
+      background-color: #334155;
+      border-radius: 9999px;
+      margin: 0.12rem 0;
+    }
+    .frac-den {
+      padding-top: 0.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    @keyframes stepIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-step-in {
+      animation: stepIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    @keyframes toastIn {
+      0% { opacity: 0; transform: translate(-50%, 12px); }
+      100% { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .animate-toast {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+
+    .history-scroll::-webkit-scrollbar { width: 6px; }
+    .history-scroll::-webkit-scrollbar-track { background: transparent; }
+    .history-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    .op-btn {
+      transition: transform 0.12s ease, opacity 0.2s ease, filter 0.2s ease;
+    }
+    .op-btn:active:not(:disabled) {
+      transform: translateY(2px) scale(0.97);
+    }
+    .op-btn:disabled {
+      opacity: 0.42;
+      filter: grayscale(0.25);
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-32 sm:bottom-36 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl shadow-xl border flex items-center gap-3 text-sm sm:text-base font-medium animate-toast">
+    <span id="toast-icon" class="text-xl flex-shrink-0">💡</span>
+    <span id="toast-text" class="leading-snug">提示訊息</span>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 flex items-center justify-center text-white font-black text-lg shadow-sm">
+          x
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight flex items-center gap-2">
+            主項變換練習機
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">進階填充版</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium">隨機出題・選步驟 → 填運算 → 驗證過關</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+          <span>已完成：<span id="stat-completed" class="text-teal-700">0</span> / <span id="stat-total">25</span></span>
+        </div>
+        <button id="btn-reset-progress" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">
+          重置進度
+        </button>
+      </div>
+    </div>
+
+    <!-- Level Tabs -->
+    <div class="bg-slate-50/90 border-t border-slate-200/70">
+      <div class="max-w-5xl mx-auto px-4 py-2 overflow-x-auto">
+        <div id="level-tabs" class="flex items-center gap-2 min-w-max"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 flex flex-col gap-4 pb-48 sm:pb-44">
+
+    <!-- Problem Card -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="badge-level" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-bold">Level 1</span>
+          <span id="badge-progress" class="text-xs sm:text-sm font-semibold text-slate-500">題目 1 / 5</span>
+          <span id="badge-solved" class="hidden px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">✓ 已完成</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs sm:text-sm text-slate-500 font-medium">目標主項：</span>
+          <span id="target-subject-pill" class="px-3 py-1 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 font-bold text-sm sm:text-base shadow-sm">
+            x
+          </span>
+        </div>
+      </div>
+
+      <!-- Current Equation Display -->
+      <div id="current-eq-card" class="rounded-2xl bg-gradient-to-b from-slate-50 to-indigo-50/40 border border-indigo-100 py-4 sm:py-5 px-4 text-center transition-all">
+        <div class="text-xs font-semibold text-indigo-500 tracking-wider mb-1.5" id="eq-label">題目方程</div>
+        <div id="current-equation" class="math-main text-slate-800 overflow-x-auto py-1"></div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-undo" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 010 10H9m-6-10l4-4m-4 4l4 4"/></svg>
+            上一步
+          </button>
+          <button id="btn-restart" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            重做此題
+          </button>
+          <button id="btn-hint" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <span>💡</span> 下一步提示
+          </button>
+          <button id="btn-regen-level" class="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <span>🎲</span> 重新出題
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-prev" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs sm:text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">
+            ← 上一題
+          </button>
+          <button id="btn-next" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            下一題 →
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Step Hint Banner -->
+      <div id="hint-banner" class="hidden mt-3 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex items-start gap-2">
+        <span class="text-base leading-none mt-0.5">👉</span>
+        <span id="hint-text"></span>
+      </div>
+    </section>
+
+    <!-- Celebration Banner -->
+    <section id="solved-banner" class="hidden rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white p-5 shadow-md animate-step-in">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl">🎉</div>
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold" id="solved-title">完美完成！</h2>
+            <p class="text-emerald-50 text-xs sm:text-sm mt-0.5" id="solved-desc">你已完成所有填充步驟，成功獨立主項！</p>
+          </div>
+        </div>
+        <button id="btn-solved-next" class="px-5 py-2.5 rounded-xl bg-white text-teal-700 hover:bg-emerald-50 font-bold text-sm sm:text-base shadow-sm transition">
+          挑戰下一題 →
+        </button>
+      </div>
+    </section>
+
+    <!-- Step-by-step History + Active Fill-in Card -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex-1 flex flex-col">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+        <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-2 h-5 rounded-full bg-indigo-500 inline-block"></span>
+          解題歷程 (Step-by-step)
+        </h2>
+        <span id="step-count-label" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">已完成 0 步</span>
+      </div>
+
+      <!-- Locked completed steps -->
+      <div id="history-list" class="flex flex-col gap-2.5 history-scroll overflow-y-auto max-h-[340px] pr-1"></div>
+
+      <!-- Active Fill-in-the-blank Card (shown after choosing the correct operation) -->
+      <div id="fill-card" class="hidden mt-3 rounded-2xl border-2 border-indigo-400 bg-indigo-50/60 p-4 sm:p-5 shadow-md animate-step-in">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="fill-op-badge" class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-black text-base flex items-center justify-center shadow-sm">調</span>
+            <div>
+              <h3 id="fill-title" class="text-sm sm:text-base font-bold text-slate-800">請完成：移項 (調)</h3>
+              <p class="text-xs text-slate-500">填妥空格後按「檢查答案」或 Enter 鍵</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-fill-hint" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition">
+              💡 看提示
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic interactive equation template -->
+        <div id="fill-equation-container" class="bg-white rounded-xl border border-indigo-100 px-3 py-5 sm:py-6 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-lg sm:text-xl font-bold text-slate-800 overflow-x-auto">
+        </div>
+
+        <!-- Feedback message inside fill card -->
+        <div id="fill-feedback" class="hidden mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2"></div>
+
+        <!-- Action Row (NO "直接填入答案" button) -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-[11px] sm:text-xs text-slate-500">支援自動忽略空白、兩邊變號、左右對調，以及常見等價寫法（如 <code class="bg-white px-1 rounded border border-slate-200">a+b</code> 與 <code class="bg-white px-1 rounded border border-slate-200">b+a</code>）</span>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btn-fill-cancel" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs sm:text-sm font-semibold transition">
+              取消此步
+            </button>
+            <button id="btn-fill-check" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm sm:text-base font-bold shadow-sm flex items-center gap-1.5 transition">
+              <span>✓</span> 檢查答案 (Check)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Operation Panel -->
+  <footer class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 pt-2 pb-3">
+      <div id="op-lock-banner" class="hidden mb-2 px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">
+        🔒 請先完成上方的填充步驟並按「檢查答案」，即可解鎖下一步驟！
+      </div>
+
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5">
+        <button data-op="通" class="op-btn flex flex-col items-center justify-center py-2.5 sm:py-3 px-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white shadow-sm shadow-sky-500/20">
+          <span class="text-xl sm:text-2xl font-black leading-none">通</span>
+          <span class="text-[11px] sm:text-xs font-medium text-sky-100 mt-1">通分母</span>
+        </button>
+
+        <button data-op="乘" class="op-btn flex flex-col items-center justify-center py-2.5 sm:py-3 px-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/20">
+          <span class="text-xl sm:text-2xl font-black leading-none">乘</span>
+          <span class="text-[11px] sm:text-xs font-medium text-blue-100 mt-1">去分母</span>
+        </button>
+
+        <button data-op="拆" class="op-btn flex flex-col items-center justify-center py-2.5 sm:py-3 px-2 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white shadow-sm shadow-violet-600/20">
+          <span class="text-xl sm:text-2xl font-black leading-none">拆</span>
+          <span class="text-[11px] sm:text-xs font-medium text-violet-100 mt-1">展開括號</span>
+        </button>
+
+        <button data-op="調" class="op-btn flex flex-col items-center justify-center py-2.5 sm:py-3 px-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white shadow-sm shadow-amber-500/20">
+          <span class="text-xl sm:text-2xl font-black leading-none">調</span>
+          <span class="text-[11px] sm:text-xs font-medium text-amber-100 mt-1">加減移項</span>
+        </button>
+
+        <button data-op="抽" class="op-btn flex flex-col items-center justify-center py-2.5 sm:py-3 px-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/20">
+          <span class="text-xl sm:text-2xl font-black leading-none">抽</span>
+          <span class="text-[11px] sm:text-xs font-medium text-emerald-100 mt-1">抽公因子</span>
+        </button>
+
+        <button data-op="除" class="op-btn flex flex-col items-center justify-center py-2.5 sm:py-3 px-2 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white shadow-sm shadow-rose-500/20">
+          <span class="text-xl sm:text-2xl font-black leading-none">除</span>
+          <span class="text-[11px] sm:text-xs font-medium text-rose-100 mt-1">除係數</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Styling metadata for each of the 6 operations
+     */
+    const OP_META = {
+      '原': { bg: 'bg-slate-200', text: 'text-slate-700', btnBg: 'bg-slate-600', fullName: '原題' },
+      '通': { bg: 'bg-sky-100', text: 'text-sky-700', btnBg: 'bg-sky-500', fullName: '通分母 (通)' },
+      '乘': { bg: 'bg-blue-100', text: 'text-blue-700', btnBg: 'bg-blue-600', fullName: '去分母 (乘)' },
+      '拆': { bg: 'bg-violet-100', text: 'text-violet-700', btnBg: 'bg-violet-600', fullName: '展開括號 (拆)' },
+      '調': { bg: 'bg-amber-100', text: 'text-amber-800', btnBg: 'bg-amber-500', fullName: '加減移項 (調)' },
+      '抽': { bg: 'bg-emerald-100', text: 'text-emerald-700', btnBg: 'bg-emerald-600', fullName: '抽公因子 (抽)' },
+      '除': { bg: 'bg-rose-100', text: 'text-rose-700', btnBg: 'bg-rose-500', fullName: '除係數 (除)' },
+    };
+
+    /**
+     * Template Token Builders for Interactive Fill-in Cards
+     */
+    const t = (text) => ({ type: 'text', value: text });
+    const b = (id, answers, placeholder = '?', widthClass = 'w-20') => ({
+      type: 'blank',
+      id,
+      answers: Array.isArray(answers) ? answers : [answers],
+      placeholder,
+      widthClass
+    });
+    const frac = (num, den) => ({ type: 'frac', num, den });
+
+    /**
+     * Helper: pick N distinct random elements from an array
+     */
+    function pickDistinct(pool, count) {
+      const copy = [...pool];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, count);
+    }
+
+    /**
+     * Helper: pick a random element from an array
+     */
+    function pickOne(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    /**
+     * Procedural Problem Generators for Level 1 ~ Level 5
+     * Each level generates exactly 5 distinct randomized problems.
+     */
+    function genLevel1Problem(idx) {
+      const vars = pickDistinct(['a', 'b', 'c', 'd', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y'], 4);
+      const [y, a, x, bVar] = vars;
+      const mode = idx % 3;
+
+      if (mode === 0) {
+        // y = ax + b -> ax = y - b -> x = (y - b)/a
+        return {
+          id: `L1-${idx + 1}`,
+          subject: x,
+          initialLatex: `${y} = ${a}${x} + ${bVar}`,
+          steps: [
+            {
+              op: '調',
+              latex: `${a}${x} = ${y} - ${bVar}`,
+              note: `將 ${bVar} 移到另一邊變為 -${bVar}`,
+              hint: `方程沒有分母與括號，先按【調】把不含 ${x} 的 ${bVar} 移開！`,
+              fillHint: `例如左邊填 ${a}${x}，右邊填 ${y}-${bVar}（或兩邊同時變號、左右對調皆可）。`,
+              wrongMsg: `注意移項要變號喔！+${bVar} 移過去會變成 -${bVar}。`,
+              tokens: [b('lhs', [`${a}${x}`], '左邊', 'w-16'), t('='), b('rhs', [`${y}-${bVar}`], '右邊', 'w-24')]
+            },
+            {
+              op: '除',
+              latex: `${x} = \\frac{${y} - ${bVar}}{${a}}`,
+              note: `兩邊同除以 ${a}，獨立主項 ${x}`,
+              hint: `按【除】把係數 ${a} 除到另一邊！`,
+              fillHint: `分子填 ${y}-${bVar}，分母填係數 ${a}。`,
+              wrongMsg: `要把 ${x} 的係數 ${a} 放到分母的位置。`,
+              tokens: [t(`${x} =`), frac([b('num', [`${y}-${bVar}`], '分子', 'w-24')], [b('den', [`${a}`], '分母', 'w-16')])]
+            }
+          ]
+        };
+      } else if (mode === 1) {
+        // y = b - ax -> ax = b - y -> x = (b - y)/a
+        return {
+          id: `L1-${idx + 1}`,
+          subject: x,
+          initialLatex: `${y} = ${bVar} - ${a}${x}`,
+          steps: [
+            {
+              op: '調',
+              latex: `${a}${x} = ${bVar} - ${y}`,
+              note: `將 -${a}${x} 移到左邊變正，${y} 移到右邊變負`,
+              hint: `先按【調】把含 ${x} 的項集中到同一邊！`,
+              fillHint: `可以寫 ${a}${x} = ${bVar}-${y}，或 -${a}${x} = ${y}-${bVar}。`,
+              wrongMsg: `注意移項要變號喔！`,
+              tokens: [b('lhs', [`${a}${x}`], '左邊', 'w-16'), t('='), b('rhs', [`${bVar}-${y}`], '右邊', 'w-24')]
+            },
+            {
+              op: '除',
+              latex: `${x} = \\frac{${bVar} - ${y}}{${a}}`,
+              note: `兩邊同除以 ${a}，獨立主項 ${x}`,
+              hint: `按【除】把係數 ${a} 除到另一邊！`,
+              fillHint: `分子填 ${bVar}-${y}，分母填 ${a}。`,
+              wrongMsg: `再檢查一下分子與分母的符號是否一致。`,
+              tokens: [t(`${x} =`), frac([b('num', [`${bVar}-${y}`], '分子', 'w-24')], [b('den', [`${a}`], '分母', 'w-16')])]
+            }
+          ]
+        };
+      } else {
+        // y = kx + c with numeric coefficient k in [2..5]
+        const k = pickOne([2, 3, 4, 5]);
+        return {
+          id: `L1-${idx + 1}`,
+          subject: x,
+          initialLatex: `${y} = ${k}${x} + ${bVar}`,
+          steps: [
+            {
+              op: '調',
+              latex: `${k}${x} = ${y} - ${bVar}`,
+              note: `將 ${bVar} 移到另一邊變為 -${bVar}`,
+              hint: `先按【調】把不含 ${x} 的 ${bVar} 移到另一邊！`,
+              fillHint: `例如 ${k}${x} = ${y}-${bVar}。`,
+              wrongMsg: `注意移項要變號喔！+${bVar} 移過去變成 -${bVar}。`,
+              tokens: [b('lhs', [`${k}${x}`], '左邊', 'w-16'), t('='), b('rhs', [`${y}-${bVar}`], '右邊', 'w-24')]
+            },
+            {
+              op: '除',
+              latex: `${x} = \\frac{${y} - ${bVar}}{${k}}`,
+              note: `兩邊同除以 ${k}，獨立主項 ${x}`,
+              hint: `按【除】把係數 ${k} 除到右邊！`,
+              fillHint: `分子填 ${y}-${bVar}，分母填 ${k}。`,
+              wrongMsg: `係數 ${k} 要除到右邊當作分母。`,
+              tokens: [t(`${x} =`), frac([b('num', [`${y}-${bVar}`], '分子', 'w-24')], [b('den', [`${k}`], '分母', 'w-16')])]
+            }
+          ]
+        };
+      }
+    }
+
+    function genLevel2Problem(idx) {
+      const [y, a, x, c] = pickDistinct(['a', 'b', 'c', 'd', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y'], 4);
+      const isPlus = idx % 2 === 0;
+      const signStr = isPlus ? '+' : '-';
+      const moveSign = isPlus ? '-' : '+';
+
+      return {
+        id: `L2-${idx + 1}`,
+        subject: x,
+        initialLatex: `${y} = ${a}(${x} ${signStr} ${c})`,
+        steps: [
+          {
+            op: '拆',
+            latex: `${y} = ${a}${x} ${signStr} ${a}${c}`,
+            note: `展開括號：${a}(${x} ${signStr} ${c}) = ${a}${x} ${signStr} ${a}${c}`,
+            hint: `看到括號了嗎？先按【拆】展開括號！`,
+            fillHint: `${a} 乘以 ${x} 得 ${a}${x}，${a} 乘以 ${c} 得 ${a}${c}。`,
+            wrongMsg: `記得括號外的 ${a} 要乘給裡面的每一項喔！`,
+            tokens: [t(`${y} =`), b('t1', [`${a}${x}`], '?', 'w-16'), t(signStr), b('t2', [`${a}${c}`], '?', 'w-16')]
+          },
+          {
+            op: '調',
+            latex: `${a}${x} = ${y} ${moveSign} ${a}${c}`,
+            note: `將 ${signStr}${a}${c} 移到另一邊變為 ${moveSign}${a}${c}`,
+            hint: `括號已展開，按【調】把不含 ${x} 的 ${a}${c} 移開。`,
+            fillHint: `例如左邊填 ${a}${x}，右邊填 ${y}${moveSign}${a}${c}。`,
+            wrongMsg: `注意移項要變號：${signStr}${a}${c} 移過去變成 ${moveSign}${a}${c}。`,
+            tokens: [b('lhs', [`${a}${x}`], '左邊', 'w-16'), t('='), b('rhs', [`${y}${moveSign}${a}${c}`], '右邊', 'w-24')]
+          },
+          {
+            op: '除',
+            latex: `${x} = \\frac{${y} ${moveSign} ${a}${c}}{${a}}`,
+            note: `兩邊同除以 ${a}，獨立主項 ${x}`,
+            hint: `最後按【除】把係數 ${a} 除到右邊！`,
+            fillHint: `分子填 ${y}${moveSign}${a}${c}，分母填 ${a}。`,
+            wrongMsg: `要把 ${x} 的係數 ${a} 放到分母位置。`,
+            tokens: [t(`${x} =`), frac([b('num', [`${y}${moveSign}${a}${c}`], '分子', 'w-24')], [b('den', [`${a}`], '分母', 'w-16')])]
+          }
+        ]
+      };
+    }
+
+    function genLevel3Problem(idx) {
+      const [y, x, a, bVar] = pickDistinct(['a', 'b', 'c', 'd', 'f', 'g', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y'], 4);
+      const isPlus = idx % 2 === 0;
+      const signStr = isPlus ? '+' : '-';
+      const moveSign = isPlus ? '-' : '+';
+
+      if (idx % 2 === 0) {
+        // y = x/a + b -> ya/a = x/a + ab/a -> ya = x + ab -> x = ya - ab
+        return {
+          id: `L3-${idx + 1}`,
+          subject: x,
+          initialLatex: `${y} = \\frac{${x}}{${a}} ${signStr} ${bVar}`,
+          steps: [
+            {
+              op: '通',
+              latex: `\\frac{${a}${y}}{${a}} = \\frac{${x}}{${a}} ${signStr} \\frac{${a}${bVar}}{${a}}`,
+              note: `全式通分母，公分母為 ${a}`,
+              hint: `方程含有分母 ${a}，先按【通】把全式每一項都通分為分母 ${a}！`,
+              fillHint: `${y} → ${a}${y}/${a}，${bVar} → ${a}${bVar}/${a}。`,
+              wrongMsg: `每一項都要乘上分母 ${a} 喔！`,
+              tokens: [
+                frac([b('n1', [`${a}${y}`], '?', 'w-16')], [t(a)]), t('='),
+                frac([t(x)], [t(a)]), t(signStr),
+                frac([b('n2', [`${a}${bVar}`], '?', 'w-16')], [t(a)])
+              ]
+            },
+            {
+              op: '乘',
+              latex: `${a}${y} = ${x} ${signStr} ${a}${bVar}`,
+              note: `全式同乘 ${a}，消去分母`,
+              hint: `分母都相同了！按【乘】消去分母 ${a}。`,
+              fillHint: `去掉分母後剩下 ${a}${y} = ${x} ${signStr} ${a}${bVar}。`,
+              wrongMsg: `消去分母 ${a} 後，兩邊直接寫出分子即可。`,
+              tokens: [b('lhs', [`${a}${y}`], '左邊', 'w-16'), t('='), b('rhs', [`${x}${signStr}${a}${bVar}`], '右邊', 'w-24')]
+            },
+            {
+              op: '調',
+              latex: `${x} = ${a}${y} ${moveSign} ${a}${bVar}`,
+              note: `將 ${signStr}${a}${bVar} 移到另一邊變為 ${moveSign}${a}${bVar}`,
+              hint: `按【調】把不含 ${x} 的 ${a}${bVar} 移到另一邊就完成了！`,
+              fillHint: `例如 ${x} = ${a}${y}${moveSign}${a}${bVar}（也可寫 -${x} = ...）。`,
+              wrongMsg: `記得移項要變號喔！`,
+              tokens: [b('lhs', [x], '左邊', 'w-16'), t('='), b('rhs', [`${a}${y}${moveSign}${a}${bVar}`], '右邊', 'w-28')]
+            }
+          ]
+        };
+      } else {
+        // y = (x - b)/a -> ay/a = (x-b)/a -> ay = x-b -> x = ay + b
+        return {
+          id: `L3-${idx + 1}`,
+          subject: x,
+          initialLatex: `${y} = \\frac{${x} ${signStr} ${bVar}}{${a}}`,
+          steps: [
+            {
+              op: '通',
+              latex: `\\frac{${a}${y}}{${a}} = \\frac{${x} ${signStr} ${bVar}}{${a}}`,
+              note: `全式通分母，公分母為 ${a}`,
+              hint: `有分母 ${a}，先按【通】把 ${y} 也化成以 ${a} 為分母！`,
+              fillHint: `左邊分子填 ${a}${y}。`,
+              wrongMsg: `左邊的 ${y} 乘以分母 ${a} 會變成 ${a}${y}。`,
+              tokens: [
+                frac([b('n1', [`${a}${y}`], '?', 'w-16')], [t(a)]), t('='),
+                frac([t(`${x}${signStr}${bVar}`)], [t(a)])
+              ]
+            },
+            {
+              op: '乘',
+              latex: `${a}${y} = ${x} ${signStr} ${bVar}`,
+              note: `全式同乘 ${a}，消去分母`,
+              hint: `按【乘】消去分母 ${a}！`,
+              fillHint: `${a}${y} = ${x}${signStr}${bVar}。`,
+              wrongMsg: `消去分母 ${a} 後，保留分子即可。`,
+              tokens: [b('lhs', [`${a}${y}`], '左邊', 'w-16'), t('='), b('rhs', [`${x}${signStr}${bVar}`], '右邊', 'w-24')]
+            },
+            {
+              op: '調',
+              latex: `${x} = ${a}${y} ${moveSign} ${bVar}`,
+              note: `將 ${signStr}${bVar} 移到另一邊變為 ${moveSign}${bVar}`,
+              hint: `按【調】把 ${bVar} 移開，獨立主項 ${x}！`,
+              fillHint: `例如 ${x} = ${a}${y}${moveSign}${bVar}。`,
+              wrongMsg: `注意 ${signStr}${bVar} 移項要變成 ${moveSign}${bVar}。`,
+              tokens: [b('lhs', [x], '左邊', 'w-16'), t('='), b('rhs', [`${a}${y}${moveSign}${bVar}`], '右邊', 'w-24')]
+            }
+          ]
+        };
+      }
+    }
+
+    function genLevel4Problem(idx) {
+      const [a, x, bVar, c, d] = pickDistinct(['a', 'b', 'c', 'd', 'f', 'g', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y'], 5);
+
+      if (idx % 2 === 0) {
+        // ax + b = cx + d -> ax - cx = d - b -> x(a - c) = d - b -> x = (d - b)/(a - c)
+        return {
+          id: `L4-${idx + 1}`,
+          subject: x,
+          initialLatex: `${a}${x} + ${bVar} = ${c}${x} + ${d}`,
+          steps: [
+            {
+              op: '調',
+              latex: `${a}${x} - ${c}${x} = ${d} - ${bVar}`,
+              note: `將含 ${x} 的項集中到一邊，其餘移到另一邊`,
+              hint: `${x} 出現在等號兩邊，先按【調】將含 ${x} 的項移到同一邊！`,
+              fillHint: `例如 ${a}${x}-${c}${x} = ${d}-${bVar}（也可寫 ${c}${x}-${a}${x} = ${bVar}-${d}）。`,
+              wrongMsg: `注意移項要變號喔！`,
+              tokens: [b('lhs', [`${a}${x}-${c}${x}`], '左邊', 'w-24'), t('='), b('rhs', [`${d}-${bVar}`], '右邊', 'w-24')]
+            },
+            {
+              op: '抽',
+              latex: `${x}(${a} - ${c}) = ${d} - ${bVar}`,
+              note: `抽出公因子 ${x}`,
+              hint: `左邊兩項都含 ${x}，按【抽】抽出公因子 ${x}！`,
+              fillHint: `括號內填 ${a}-${c}。`,
+              wrongMsg: `把 ${x} 提出去後，括號裡面剩下 ${a}-${c}。`,
+              tokens: [t(`${x}(`), b('fac', [`${a}-${c}`], '?', 'w-20'), t(`) = ${d} - ${bVar}`)]
+            },
+            {
+              op: '除',
+              latex: `${x} = \\frac{${d} - ${bVar}}{${a} - ${c}}`,
+              note: `兩邊同除以 (${a} - ${c})，獨立主項 ${x}`,
+              hint: `按【除】把 (${a}-${c}) 除到右邊！`,
+              fillHint: `分子 ${d}-${bVar}，分母 ${a}-${c}。`,
+              wrongMsg: `把括號 (${a}-${c}) 放到分母位置。`,
+              tokens: [t(`${x} =`), frac([b('num', [`${d}-${bVar}`], '分子', 'w-24')], [b('den', [`${a}-${c}`], '分母', 'w-20')])]
+            }
+          ]
+        };
+      } else {
+        // y = a(x - b) + cx -> y = ax - ab + cx -> ax + cx = y + ab -> x(a+c) = y+ab -> x = (y+ab)/(a+c)
+        return {
+          id: `L4-${idx + 1}`,
+          subject: x,
+          initialLatex: `${d} = ${a}(${x} - ${bVar}) + ${c}${x}`,
+          steps: [
+            {
+              op: '拆',
+              latex: `${d} = ${a}${x} - ${a}${bVar} + ${c}${x}`,
+              note: `展開括號：${a}(${x} - ${bVar}) = ${a}${x} - ${a}${bVar}`,
+              hint: `先按【拆】展開括號 ${a}(${x} - ${bVar})。`,
+              fillHint: `${a}${x} - ${a}${bVar}。`,
+              wrongMsg: `${a} 要乘給括號裡面的 ${x} 和 -${bVar}。`,
+              tokens: [t(`${d} =`), b('t1', [`${a}${x}`], '?', 'w-14'), t('-'), b('t2', [`${a}${bVar}`], '?', 'w-14'), t(`+ ${c}${x}`)]
+            },
+            {
+              op: '調',
+              latex: `${a}${x} + ${c}${x} = ${d} + ${a}${bVar}`,
+              note: `將含 ${x} 的項集中到一邊`,
+              hint: `按【調】把含 ${x} 的兩項集中到同一邊。`,
+              fillHint: `例如 ${a}${x}+${c}${x} = ${d}+${a}${bVar}。`,
+              wrongMsg: `記得 -${a}${bVar} 移到另一邊要變 +${a}${bVar}。`,
+              tokens: [b('lhs', [`${a}${x}+${c}${x}`], '左邊', 'w-24'), t('='), b('rhs', [`${d}+${a}${bVar}`], '右邊', 'w-24')]
+            },
+            {
+              op: '抽',
+              latex: `${x}(${a} + ${c}) = ${d} + ${a}${bVar}`,
+              note: `抽出公因子 ${x}`,
+              hint: `按【抽】抽出公因子 ${x}！`,
+              fillHint: `括號內填 ${a}+${c}。`,
+              wrongMsg: `把 ${x} 提出去後，括號內剩下 ${a}+${c}。`,
+              tokens: [t(`${x}(`), b('fac', [`${a}+${c}`], '?', 'w-20'), t(`) = ${d} + ${a}${bVar}`)]
+            },
+            {
+              op: '除',
+              latex: `${x} = \\frac{${d} + ${a}${bVar}}{${a} + ${c}}`,
+              note: `兩邊同除以 (${a} + ${c})，獨立主項 ${x}`,
+              hint: `最後按【除】把 (${a}+${c}) 除過去！`,
+              fillHint: `分子 ${d}+${a}${bVar}，分母 ${a}+${c}。`,
+              wrongMsg: `把 (${a}+${c}) 除到右邊當作分母。`,
+              tokens: [t(`${x} =`), frac([b('num', [`${d}+${a}${bVar}`], '分子', 'w-24')], [b('den', [`${a}+${c}`], '分母', 'w-20')])]
+            }
+          ]
+        };
+      }
+    }
+
+    function genLevel5Problem(idx) {
+      const [y, a, x, bVar, c, d] = pickDistinct(['a', 'b', 'c', 'd', 'f', 'g', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y'], 6);
+
+      if (idx % 2 === 0) {
+        // y = (ax + b)/(cx + d)
+        return {
+          id: `L5-${idx + 1}`,
+          subject: x,
+          initialLatex: `${y} = \\frac{${a}${x} + ${bVar}}{${c}${x} + ${d}}`,
+          steps: [
+            {
+              op: '通',
+              latex: `\\frac{${y}(${c}${x} + ${d})}{${c}${x} + ${d}} = \\frac{${a}${x} + ${bVar}}{${c}${x} + ${d}}`,
+              note: `全式通分母，公分母為 (${c}${x} + ${d})`,
+              hint: `有分母 (${c}${x}+${d})，先按【通】統一全式分母！`,
+              fillHint: `左邊分子填 ${y}(${c}${x}+${d})。`,
+              wrongMsg: `左邊的 ${y} 乘上分母 (${c}${x}+${d}) 會變成 ${y}(${c}${x}+${d})。`,
+              tokens: [
+                frac([b('n1', [`${y}(${c}${x}+${d})`, `${c}${x}${y}+${d}${y}`], '分子', 'w-28')], [t(`${c}${x}+${d}`)]), t('='),
+                frac([t(`${a}${x}+${bVar}`)], [t(`${c}${x}+${d}`)])
+              ]
+            },
+            {
+              op: '乘',
+              latex: `${y}(${c}${x} + ${d}) = ${a}${x} + ${bVar}`,
+              note: `全式同乘 (${c}${x} + ${d})，消去分母`,
+              hint: `按【乘】消去分母！`,
+              fillHint: `左邊 ${y}(${c}${x}+${d})，右邊 ${a}${x}+${bVar}。`,
+              wrongMsg: `去掉分母後兩邊的分子相等。`,
+              tokens: [b('lhs', [`${y}(${c}${x}+${d})`, `${c}${x}${y}+${d}${y}`], '左邊', 'w-28'), t('='), b('rhs', [`${a}${x}+${bVar}`], '右邊', 'w-24')]
+            },
+            {
+              op: '拆',
+              latex: `${c}${x}${y} + ${d}${y} = ${a}${x} + ${bVar}`,
+              note: `展開左邊括號`,
+              hint: `左邊有括號，按【拆】展開它！`,
+              fillHint: `${c}${x}${y} + ${d}${y}。`,
+              wrongMsg: `記得 ${y} 要同時乘給 ${c}${x} 和 ${d} 喔！`,
+              tokens: [b('t1', [`${c}${x}${y}`], '?', 'w-16'), t('+'), b('t2', [`${d}${y}`], '?', 'w-14'), t(`= ${a}${x} + ${bVar}`)]
+            },
+            {
+              op: '調',
+              latex: `${c}${x}${y} - ${a}${x} = ${bVar} - ${d}${y}`,
+              note: `含 ${x} 的項集中到一邊，其餘移到另一邊`,
+              hint: `按【調】把含 ${x} 的項集中到一邊。`,
+              fillHint: `例如 ${c}${x}${y}-${a}${x} = ${bVar}-${d}${y}。`,
+              wrongMsg: `注意移項要變號喔！`,
+              tokens: [b('lhs', [`${c}${x}${y}-${a}${x}`], '左邊', 'w-24'), t('='), b('rhs', [`${bVar}-${d}${y}`], '右邊', 'w-24')]
+            },
+            {
+              op: '抽',
+              latex: `${x}(${c}${y} - ${a}) = ${bVar} - ${d}${y}`,
+              note: `抽出公因子 ${x}`,
+              hint: `按【抽】抽出公因子 ${x}！`,
+              fillHint: `括號內填 ${c}${y}-${a}。`,
+              wrongMsg: `把 ${x} 抽出後剩下 ${c}${y}-${a}。`,
+              tokens: [t(`${x}(`), b('fac', [`${c}${y}-${a}`], '?', 'w-20'), t(`) = ${bVar} - ${d}${y}`)]
+            },
+            {
+              op: '除',
+              latex: `${x} = \\frac{${bVar} - ${d}${y}}{${c}${y} - ${a}}`,
+              note: `兩邊同除以 (${c}${y} - ${a})，完成綜合挑戰！`,
+              hint: `最後按【除】把 (${c}${y}-${a}) 除到右邊！`,
+              fillHint: `分子 ${bVar}-${d}${y}，分母 ${c}${y}-${a}。`,
+              wrongMsg: `分母應填入 ${c}${y}-${a}。`,
+              tokens: [t(`${x} =`), frac([b('num', [`${bVar}-${d}${y}`], '分子', 'w-24')], [b('den', [`${c}${y}-${a}`], '分母', 'w-20')])]
+            }
+          ]
+        };
+      } else {
+        // (x + a)/(x - b) = c
+        return {
+          id: `L5-${idx + 1}`,
+          subject: x,
+          initialLatex: `\\frac{${x} + ${a}}{${x} - ${bVar}} = ${c}`,
+          steps: [
+            {
+              op: '通',
+              latex: `\\frac{${x} + ${a}}{${x} - ${bVar}} = \\frac{${c}(${x} - ${bVar})}{${x} - ${bVar}}`,
+              note: `全式通分母，公分母為 (${x} - ${bVar})`,
+              hint: `先按【通】把右邊通分為分母 (${x}-${bVar})。`,
+              fillHint: `右邊分子填 ${c}(${x}-${bVar})。`,
+              wrongMsg: `右邊的 ${c} 乘以分母 (${x}-${bVar}) 得 ${c}(${x}-${bVar})。`,
+              tokens: [
+                frac([t(`${x}+${a}`)], [t(`${x}-${bVar}`)]), t('='),
+                frac([b('n1', [`${c}(${x}-${bVar})`, `${c}${x}-${bVar}${c}`], '分子', 'w-28')], [t(`${x}-${bVar}`)])
+              ]
+            },
+            {
+              op: '乘',
+              latex: `${x} + ${a} = ${c}(${x} - ${bVar})`,
+              note: `全式同乘 (${x} - ${bVar})，消去分母`,
+              hint: `按【乘】消去分母！`,
+              fillHint: `${x}+${a} = ${c}(${x}-${bVar})。`,
+              wrongMsg: `去掉分母後保留分子 ${c}(${x}-${bVar})。`,
+              tokens: [b('lhs', [`${x}+${a}`], '左邊', 'w-20'), t('='), b('rhs', [`${c}(${x}-${bVar})`, `${c}${x}-${bVar}${c}`], '右邊', 'w-28')]
+            },
+            {
+              op: '拆',
+              latex: `${x} + ${a} = ${c}${x} - ${bVar}${c}`,
+              note: `展開括號：${c}(${x} - ${bVar}) = ${c}${x} - ${bVar}${c}`,
+              hint: `按【拆】展開右邊的括號。`,
+              fillHint: `${c}${x} - ${bVar}${c}。`,
+              wrongMsg: `記得 ${c} 要乘給 ${x} 和 -${bVar}。`,
+              tokens: [t(`${x} + ${a} =`), b('t1', [`${c}${x}`], '?', 'w-14'), t('-'), b('t2', [`${bVar}${c}`], '?', 'w-14')]
+            },
+            {
+              op: '調',
+              latex: `${c}${x} - ${x} = ${a} + ${bVar}${c}`,
+              note: `含 ${x} 的項放一邊，其餘放另一邊`,
+              hint: `按【調】將含 ${x} 的項集中。`,
+              fillHint: `例如 ${c}${x}-${x} = ${a}+${bVar}${c}。`,
+              wrongMsg: `注意移項變號喔！`,
+              tokens: [b('lhs', [`${c}${x}-${x}`], '左邊', 'w-24'), t('='), b('rhs', [`${a}+${bVar}${c}`], '右邊', 'w-24')]
+            },
+            {
+              op: '抽',
+              latex: `${x}(${c} - 1) = ${a} + ${bVar}${c}`,
+              note: `抽出公因子 ${x}`,
+              hint: `按【抽】抽出公因子 ${x}！`,
+              fillHint: `括號內填 ${c}-1（別忘了 -${x} 提出 ${x} 後剩下 -1）。`,
+              wrongMsg: `抽出 ${x} 後括號內是 ${c}-1。`,
+              tokens: [t(`${x}(`), b('fac', [`${c}-1`], '?', 'w-20'), t(`) = ${a} + ${bVar}${c}`)]
+            },
+            {
+              op: '除',
+              latex: `${x} = \\frac{${a} + ${bVar}${c}}{${c} - 1}`,
+              note: `兩邊同除以 (${c} - 1)，獨立主項 ${x}`,
+              hint: `按【除】把 (${c}-1) 除過去！`,
+              fillHint: `分子 ${a}+${bVar}${c}，分母 ${c}-1。`,
+              wrongMsg: `分母填入 ${c}-1。`,
+              tokens: [t(`${x} =`), frac([b('num', [`${a}+${bVar}${c}`], '分子', 'w-24')], [b('den', [`${c}-1`], '分母', 'w-20')])]
+            }
+          ]
+        };
+      }
+    }
+
+    function generateLevelProblems(levelId) {
+      const out = [];
+      for (let i = 0; i < 5; i++) {
+        if (levelId === 1) out.push(genLevel1Problem(i));
+        else if (levelId === 2) out.push(genLevel2Problem(i));
+        else if (levelId === 3) out.push(genLevel3Problem(i));
+        else if (levelId === 4) out.push(genLevel4Problem(i));
+        else out.push(genLevel5Problem(i));
+      }
+      return out;
+    }
+
+    const LEVELS = [
+      { id: 1, name: 'Level 1', subtitle: '基礎移項與除法', problems: generateLevelProblems(1) },
+      { id: 2, name: 'Level 2', subtitle: '展開括號', problems: generateLevelProblems(2) },
+      { id: 3, name: 'Level 3', subtitle: '含單一分母', problems: generateLevelProblems(3) },
+      { id: 4, name: 'Level 4', subtitle: '雙主項抽公因子', problems: generateLevelProblems(4) },
+      { id: 5, name: 'Level 5', subtitle: '綜合挑戰', problems: generateLevelProblems(5) }
+    ];
+
+    /**
+     * Algebraic Equivalence Checking Utilities
+     */
+    function normalizeExpr(str) {
+      return (str || '')
+        .replace(/\s+/g, '')
+        .replace(/\*/g, '')
+        .replace(/×/g, '')
+        .replace(/−/g, '-')
+        .replace(/＋/g, '+')
+        .replace(/^\+/, '');
+    }
+
+    function canonicalFactor(term) {
+      const m = term.match(/^([+-]?)(\d*)([a-zA-Z0-9^()]*)$/);
+      if (!m) return term;
+      const sign = m[1] === '-' ? '-' : '+';
+      const coeff = m[2] || '';
+      const rest = m[3] || '';
+      if (rest.includes('(') || rest.includes(')') || rest.includes('^')) {
+        return sign + coeff + rest;
+      }
+      const sortedVars = rest.split('').sort().join('');
+      return sign + coeff + sortedVars;
+    }
+
+    function splitTerms(expr) {
+      const norm = normalizeExpr(expr);
+      if (!norm) return [];
+      const terms = [];
+      let depth = 0;
+      let start = 0;
+      for (let i = 0; i < norm.length; i++) {
+        const ch = norm[i];
+        if (ch === '(') depth++;
+        else if (ch === ')') depth = Math.max(0, depth - 1);
+        else if ((ch === '+' || ch === '-') && depth === 0 && i > start) {
+          terms.push(norm.slice(start, i));
+          start = i;
+        }
+      }
+      terms.push(norm.slice(start));
+      return terms.filter(Boolean).map(canonicalFactor).sort();
+    }
+
+    function exprEquals(a, b) {
+      const na = normalizeExpr(a);
+      const nb = normalizeExpr(b);
+      if (!na || !nb) return false;
+      if (na === nb) return true;
+      const ta = splitTerms(na);
+      const tb = splitTerms(nb);
+      if (ta.length !== tb.length) return false;
+      return ta.every((term, idx) => term === tb[idx]);
+    }
+
+    function exprEqualsNegated(userExpr, expectedExpr) {
+      const nu = normalizeExpr(userExpr);
+      const ne = normalizeExpr(expectedExpr);
+      if (!nu || !ne) return false;
+      const userTerms = splitTerms(nu);
+      const negExpectedTerms = splitTerms(ne)
+        .map(t => (t.startsWith('-') ? '+' + t.slice(1) : '-' + t.replace(/^\+/, '')))
+        .sort();
+      if (userTerms.length !== negExpectedTerms.length) return false;
+      return userTerms.every((term, idx) => term === negExpectedTerms[idx]);
+    }
+
+    function exprToLatex(expr) {
+      return normalizeExpr(expr)
+        .replace(/\+/g, ' + ')
+        .replace(/(?!^)-/g, ' - ')
+        .trim();
+    }
+
+    function isAnswerMatch(userVal, acceptedList) {
+      const normUser = normalizeExpr(userVal);
+      if (!normUser) return false;
+      return acceptedList.some(ans => exprEquals(normUser, ans));
+    }
+
+    function isAnswerMatchNegated(userVal, acceptedList) {
+      const normUser = normalizeExpr(userVal);
+      if (!normUser) return false;
+      return acceptedList.some(ans => exprEqualsNegated(normUser, ans));
+    }
+
+    /**
+     * Pedagogical feedback for wrong operation button press
+     */
+    function getWrongOpFeedback(pressedOp, expectedOp) {
+      if (pressedOp === '通' && expectedOp !== '通') return '目前方程已經沒有需要統一的分母了！';
+      if (pressedOp === '乘') {
+        if (expectedOp === '通') return '分母還不相同，請先按【通】統一全式分母！';
+        return '目前方程已經沒有分母了，不需要再按【乘】！';
+      }
+      if (pressedOp === '拆') {
+        if (expectedOp === '通') return '建議先按【通】統一分母再處理括號！';
+        if (expectedOp === '乘') return '先按【乘】去分母會更簡單！';
+        return '目前方程沒有需要展開的括號！';
+      }
+      if (pressedOp === '調') {
+        if (expectedOp === '通' || expectedOp === '乘') return '請先處理分母（通／乘），再進行移項！';
+        if (expectedOp === '拆') return '主項還在括號裡面，請先按【拆】展開括號！';
+        return '含主項的項都已經集中好了，不需要再按【調】！';
+      }
+      if (pressedOp === '抽') {
+        if (expectedOp === '調') return '含主項的項還沒集中到同一邊，請先按【調】移項！';
+        if (expectedOp === '除') return '目前主項只有一項，不需要抽公因子，直接按【除】吧！';
+        return '目前還不適合抽公因子，請再觀察一下方程。';
+      }
+      if (pressedOp === '除') {
+        if (expectedOp === '通' || expectedOp === '乘') return '請先處理分母（通／乘）！';
+        if (expectedOp === '拆') return '主項還在括號裡，請先按【拆】展開括號！';
+        if (expectedOp === '調') return '含主項的項還未集中到同一邊，請先按【調】移項！';
+        if (expectedOp === '抽') return '左邊有兩項都含主項，請先按【抽】抽出公因子！';
+      }
+      return `這一步還不適合使用【${pressedOp}】，可以點「下一步提示」看看！`;
+    }
+
+    /**
+     * Application State
+     */
+    const STORAGE_KEY = 'cos_fill_random_completed_v1';
+    let state = {
+      levelIdx: 0,
+      probIdx: 0,
+      stepIdx: 0,
+      activeFill: false,
+      completedIds: new Set(),
+      hintVisible: false,
+      customSteps: {}
+    };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) state.completedIds = new Set(arr);
+        }
+      } catch (e) {}
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.completedIds]));
+      } catch (e) {}
+    }
+
+    function currentLevel() { return LEVELS[state.levelIdx]; }
+    function currentProblem() { return currentLevel().problems[state.probIdx]; }
+    function totalProblemsCount() { return LEVELS.reduce((s, lv) => s + lv.problems.length, 0); }
+
+    function renderLatex(latex, el) {
+      if (!el) return;
+      try {
+        if (window.katex) {
+          katex.render(latex, el, { throwOnError: false, displayMode: false });
+        } else {
+          el.textContent = latex;
+        }
+      } catch (e) {
+        el.textContent = latex;
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'warning') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-text');
+
+      toast.className = 'fixed bottom-32 sm:bottom-36 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl shadow-xl border flex items-center gap-3 text-sm sm:text-base font-medium animate-toast ';
+      if (type === 'warning') {
+        toast.className += 'bg-amber-50 border-amber-300 text-amber-900';
+        icon.textContent = '⚠️';
+      } else if (type === 'success') {
+        toast.className += 'bg-emerald-50 border-emerald-300 text-emerald-900';
+        icon.textContent = '✅';
+      } else {
+        toast.className += 'bg-indigo-50 border-indigo-200 text-indigo-900';
+        icon.textContent = '💡';
+      }
+      text.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#3b82f6', '#10b981'];
+      const particles = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 6,
+        vy: Math.random() * 4 + 3,
+        size: Math.random() * 8 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 10
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 120) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    function buildTokensDOM(tokens, container) {
+      tokens.forEach(tok => {
+        if (tok.type === 'text') {
+          const span = document.createElement('span');
+          span.className = 'px-0.5 text-slate-700 font-bold select-none';
+          span.textContent = tok.value;
+          container.appendChild(span);
+        } else if (tok.type === 'blank') {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.autocomplete = 'off';
+          input.autocapitalize = 'none';
+          input.spellcheck = false;
+          input.dataset.blankId = tok.id;
+          input.placeholder = tok.placeholder;
+          input.className = `blank-input border-indigo-300 bg-slate-50 text-indigo-900 ${tok.widthClass || 'w-20'}`;
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              checkFillAnswers();
+            }
+          });
+          input.addEventListener('input', () => {
+            input.classList.remove('is-wrong', 'is-correct');
+          });
+          container.appendChild(input);
+        } else if (tok.type === 'frac') {
+          const fbox = document.createElement('div');
+          fbox.className = 'frac-box';
+          const num = document.createElement('div');
+          num.className = 'frac-num';
+          buildTokensDOM(tok.num, num);
+          const bar = document.createElement('div');
+          bar.className = 'frac-bar';
+          const den = document.createElement('div');
+          den.className = 'frac-den';
+          buildTokensDOM(tok.den, den);
+          fbox.appendChild(num);
+          fbox.appendChild(bar);
+          fbox.appendChild(den);
+          container.appendChild(fbox);
+        }
+      });
+    }
+
+    function collectBlankDefs(tokens, acc = []) {
+      tokens.forEach(tok => {
+        if (tok.type === 'blank') acc.push(tok);
+        else if (tok.type === 'frac') {
+          collectBlankDefs(tok.num, acc);
+          collectBlankDefs(tok.den, acc);
+        }
+      });
+      return acc;
+    }
+
+    function renderFillCard() {
+      const card = document.getElementById('fill-card');
+      const lockBanner = document.getElementById('op-lock-banner');
+      const opBtns = document.querySelectorAll('.op-btn');
+
+      if (!state.activeFill) {
+        card.classList.add('hidden');
+        lockBanner.classList.add('hidden');
+        opBtns.forEach(btn => btn.disabled = false);
+        return;
+      }
+
+      const prob = currentProblem();
+      const step = prob.steps[state.stepIdx];
+      const meta = OP_META[step.op];
+
+      lockBanner.classList.remove('hidden');
+      opBtns.forEach(btn => btn.disabled = true);
+
+      card.classList.remove('hidden');
+      const badge = document.getElementById('fill-op-badge');
+      badge.textContent = step.op;
+      badge.className = `w-8 h-8 rounded-xl ${meta.btnBg} text-white font-black text-base flex items-center justify-center shadow-sm`;
+      document.getElementById('fill-title').textContent = `請完成：${meta.fullName}`;
+
+      const eqContainer = document.getElementById('fill-equation-container');
+      eqContainer.innerHTML = '';
+      buildTokensDOM(step.tokens, eqContainer);
+
+      const fb = document.getElementById('fill-feedback');
+      fb.classList.add('hidden');
+
+      const firstInput = eqContainer.querySelector('input');
+      if (firstInput) setTimeout(() => firstInput.focus(), 60);
+
+      setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+    }
+
+    /**
+     * Validate student inputs with full algebraic equivalence support
+     */
+    function checkFillAnswers() {
+      if (!state.activeFill) return;
+      const prob = currentProblem();
+      const step = prob.steps[state.stepIdx];
+      const defs = collectBlankDefs(step.tokens);
+      const eqContainer = document.getElementById('fill-equation-container');
+      const fb = document.getElementById('fill-feedback');
+
+      const inputs = {};
+      let anyEmpty = false;
+      defs.forEach(def => {
+        const input = eqContainer.querySelector(`input[data-blank-id="${def.id}"]`);
+        if (!input) return;
+        inputs[def.id] = input;
+        if (!input.value.trim()) anyEmpty = true;
+      });
+
+      if (anyEmpty) {
+        defs.forEach(def => {
+          const inp = inputs[def.id];
+          if (inp && !inp.value.trim()) {
+            inp.classList.add('is-wrong');
+            inp.classList.remove('is-correct');
+          }
+        });
+        const card = document.getElementById('fill-card');
+        card.classList.remove('animate-shake');
+        void card.offsetWidth;
+        card.classList.add('animate-shake');
+        fb.className = 'mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 bg-rose-50 border border-rose-300 text-rose-800';
+        fb.textContent = '還有空格未填寫喔，請填好所有紅框空格再試一次！';
+        fb.classList.remove('hidden');
+        return;
+      }
+
+      let allCorrect = false;
+      let isEquivalentVariant = false;
+      let customLatex = null;
+      let customNote = null;
+
+      // Case 1: lhs = rhs (調, 乘)
+      if (inputs.lhs && inputs.rhs) {
+        const lhsDef = defs.find(d => d.id === 'lhs');
+        const rhsDef = defs.find(d => d.id === 'rhs');
+        const uLhs = inputs.lhs.value.trim();
+        const uRhs = inputs.rhs.value.trim();
+
+        const stdMatch = isAnswerMatch(uLhs, lhsDef.answers) && isAnswerMatch(uRhs, rhsDef.answers);
+        const negMatch = isAnswerMatchNegated(uLhs, lhsDef.answers) && isAnswerMatchNegated(uRhs, rhsDef.answers);
+        const swapMatch = isAnswerMatch(uLhs, rhsDef.answers) && isAnswerMatch(uRhs, lhsDef.answers);
+        const negSwapMatch = isAnswerMatchNegated(uLhs, rhsDef.answers) && isAnswerMatchNegated(uRhs, lhsDef.answers);
+
+        if (stdMatch || negMatch || swapMatch || negSwapMatch) {
+          allCorrect = true;
+          inputs.lhs.classList.add('is-correct');
+          inputs.lhs.classList.remove('is-wrong');
+          inputs.rhs.classList.add('is-correct');
+          inputs.rhs.classList.remove('is-wrong');
+
+          if (!stdMatch) {
+            isEquivalentVariant = true;
+            customLatex = `${exprToLatex(uLhs)} = ${exprToLatex(uRhs)}`;
+            customNote = negMatch
+              ? '移項正確！（兩邊同乘 -1 的等價寫法）'
+              : (swapMatch ? '移項正確！（左右對調的等價寫法）' : '移項正確！（對調且變號的等價寫法）');
+          }
+        } else {
+          const lhsOk = isAnswerMatch(uLhs, lhsDef.answers) || isAnswerMatchNegated(uLhs, lhsDef.answers) || isAnswerMatch(uLhs, rhsDef.answers) || isAnswerMatchNegated(uLhs, rhsDef.answers);
+          const rhsOk = isAnswerMatch(uRhs, rhsDef.answers) || isAnswerMatchNegated(uRhs, rhsDef.answers) || isAnswerMatch(uRhs, lhsDef.answers) || isAnswerMatchNegated(uRhs, lhsDef.answers);
+          inputs.lhs.classList.toggle('is-wrong', !lhsOk);
+          inputs.lhs.classList.toggle('is-correct', lhsOk);
+          inputs.rhs.classList.toggle('is-wrong', !rhsOk);
+          inputs.rhs.classList.toggle('is-correct', rhsOk);
+        }
+      }
+      // Case 2: num / den (除)
+      else if (inputs.num && inputs.den) {
+        const numDef = defs.find(d => d.id === 'num');
+        const denDef = defs.find(d => d.id === 'den');
+        const uNum = inputs.num.value.trim();
+        const uDen = inputs.den.value.trim();
+
+        const stdMatch = isAnswerMatch(uNum, numDef.answers) && isAnswerMatch(uDen, denDef.answers);
+        const negBothMatch = isAnswerMatchNegated(uNum, numDef.answers) && isAnswerMatchNegated(uDen, denDef.answers);
+
+        if (stdMatch || negBothMatch) {
+          allCorrect = true;
+          inputs.num.classList.add('is-correct');
+          inputs.num.classList.remove('is-wrong');
+          inputs.den.classList.add('is-correct');
+          inputs.den.classList.remove('is-wrong');
+
+          if (negBothMatch && !stdMatch) {
+            isEquivalentVariant = true;
+            customLatex = `${prob.subject} = \\frac{${exprToLatex(uNum)}}{${exprToLatex(uDen)}}`;
+            customNote = '答案正確！（分子分母同時變號的等價寫法）';
+          }
+        } else {
+          const numOk = isAnswerMatch(uNum, numDef.answers) || isAnswerMatchNegated(uNum, numDef.answers);
+          const denOk = isAnswerMatch(uDen, denDef.answers) || isAnswerMatchNegated(uDen, denDef.answers);
+          inputs.num.classList.toggle('is-wrong', !numOk);
+          inputs.num.classList.toggle('is-correct', numOk);
+          inputs.den.classList.toggle('is-wrong', !denOk);
+          inputs.den.classList.toggle('is-correct', denOk);
+        }
+      }
+      // Case 3: general blanks (通, 拆, 抽)
+      else {
+        allCorrect = true;
+        defs.forEach(def => {
+          const input = inputs[def.id];
+          if (!input) return;
+          if (isAnswerMatch(input.value.trim(), def.answers)) {
+            input.classList.add('is-correct');
+            input.classList.remove('is-wrong');
+          } else {
+            allCorrect = false;
+            input.classList.add('is-wrong');
+            input.classList.remove('is-correct');
+          }
+        });
+      }
+
+      if (allCorrect) {
+        if (customLatex) {
+          state.customSteps[state.stepIdx] = { latex: customLatex, note: customNote };
+        } else {
+          delete state.customSteps[state.stepIdx];
+        }
+
+        fb.className = 'mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 bg-emerald-100 border border-emerald-300 text-emerald-900';
+        fb.textContent = isEquivalentVariant
+          ? '✅ 完全正確！你的寫法與標準答案等價，已記錄你的算式！'
+          : '太棒了！所有空格都完全正確，已鎖定此步驟！';
+        fb.classList.remove('hidden');
+
+        setTimeout(() => {
+          state.activeFill = false;
+          state.stepIdx++;
+          state.hintVisible = false;
+          if (state.stepIdx >= prob.steps.length) {
+            state.completedIds.add(prob.id);
+            saveProgress();
+            launchConfetti();
+          }
+          renderAll();
+        }, 420);
+      } else {
+        const card = document.getElementById('fill-card');
+        card.classList.remove('animate-shake');
+        void card.offsetWidth;
+        card.classList.add('animate-shake');
+
+        fb.className = 'mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 bg-rose-50 border border-rose-300 text-rose-800';
+        fb.textContent = step.wrongMsg || '有空格計算不對喔，請檢查紅框部分再試一次！';
+        fb.classList.remove('hidden');
+      }
+    }
+
+    function renderLevelTabs() {
+      const container = document.getElementById('level-tabs');
+      container.innerHTML = '';
+      LEVELS.forEach((lv, idx) => {
+        const solvedInLv = lv.problems.filter(p => state.completedIds.has(p.id)).length;
+        const isActive = idx === state.levelIdx;
+        const btn = document.createElement('button');
+        btn.className = `px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 ${
+          isActive
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
+        }`;
+        btn.innerHTML = `
+          <span>${lv.name}</span>
+          <span class="text-[10px] sm:text-xs ${isActive ? 'text-indigo-100' : 'text-slate-400'}">${lv.subtitle}</span>
+          <span class="ml-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+            solvedInLv === lv.problems.length
+              ? (isActive ? 'bg-emerald-400 text-emerald-950' : 'bg-emerald-100 text-emerald-700')
+              : (isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500')
+          }">${solvedInLv}/${lv.problems.length}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.levelIdx = idx;
+          state.probIdx = 0;
+          state.stepIdx = 0;
+          state.activeFill = false;
+          state.hintVisible = false;
+          state.customSteps = {};
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      const lv = currentLevel();
+      const prob = currentProblem();
+      const isSolved = state.stepIdx >= prob.steps.length;
+
+      document.getElementById('stat-completed').textContent = state.completedIds.size;
+      document.getElementById('stat-total').textContent = totalProblemsCount();
+      renderLevelTabs();
+
+      document.getElementById('badge-level').textContent = `${lv.name}・${lv.subtitle}`;
+      document.getElementById('badge-progress').textContent = `題目 ${state.probIdx + 1} / ${lv.problems.length}`;
+      document.getElementById('badge-solved').classList.toggle('hidden', !state.completedIds.has(prob.id));
+      document.getElementById('target-subject-pill').textContent = prob.subject;
+
+      const lastCustom = state.stepIdx > 0 ? state.customSteps[state.stepIdx - 1] : null;
+      const currentLatex = state.stepIdx === 0
+        ? prob.initialLatex
+        : (lastCustom ? lastCustom.latex : prob.steps[state.stepIdx - 1].latex);
+      document.getElementById('eq-label').textContent = isSolved
+        ? '已完成變換結果'
+        : (state.stepIdx === 0 ? '題目方程' : `目前方程（第 ${state.stepIdx} 步已完成）`);
+      renderLatex(currentLatex, document.getElementById('current-equation'));
+
+      const eqCard = document.getElementById('current-eq-card');
+      eqCard.className = isSolved
+        ? 'rounded-2xl bg-gradient-to-b from-emerald-50 to-teal-50/60 border border-emerald-200 py-4 sm:py-5 px-4 text-center transition-all'
+        : 'rounded-2xl bg-gradient-to-b from-slate-50 to-indigo-50/40 border border-indigo-100 py-4 sm:py-5 px-4 text-center transition-all';
+
+      document.getElementById('btn-undo').disabled = (state.stepIdx === 0 && !state.activeFill);
+      document.getElementById('btn-prev').disabled = (state.levelIdx === 0 && state.probIdx === 0);
+
+      const hintBanner = document.getElementById('hint-banner');
+      if (state.hintVisible && !isSolved) {
+        hintBanner.classList.remove('hidden');
+        document.getElementById('hint-text').textContent = prob.steps[state.stepIdx].hint;
+      } else {
+        hintBanner.classList.add('hidden');
+      }
+
+      const solvedBanner = document.getElementById('solved-banner');
+      if (isSolved) {
+        solvedBanner.classList.remove('hidden');
+        document.getElementById('solved-title').textContent = `完美完成！你已成功將 [${prob.subject}] 變成主項`;
+        document.getElementById('solved-desc').textContent = `你親手完成了所有 ${prob.steps.length} 個填充步驟，太厲害了！`;
+      } else {
+        solvedBanner.classList.add('hidden');
+      }
+
+      document.getElementById('step-count-label').textContent = `已完成 ${state.stepIdx} 步`;
+      const historyList = document.getElementById('history-list');
+      historyList.innerHTML = '';
+
+      const initRow = document.createElement('div');
+      initRow.className = 'flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80';
+      initRow.innerHTML = `
+        <div class="flex items-center gap-2 sm:w-52 flex-shrink-0">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">原題</span>
+          <span class="text-xs text-slate-500 font-medium">將 ${prob.subject} 變成主項</span>
+        </div>
+        <div class="math-step text-slate-800 overflow-x-auto flex-1"></div>
+      `;
+      renderLatex(prob.initialLatex, initRow.querySelector('.math-step'));
+      historyList.appendChild(initRow);
+
+      for (let i = 0; i < state.stepIdx; i++) {
+        const st = prob.steps[i];
+        const custom = state.customSteps[i];
+        const displayLatex = custom ? custom.latex : st.latex;
+        const displayNote = custom ? custom.note : st.note;
+        const meta = OP_META[st.op];
+        const isLatest = i === state.stepIdx - 1 && !state.activeFill;
+        const row = document.createElement('div');
+        row.className = `flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-3 rounded-xl border ${
+          isLatest ? 'bg-emerald-50/40 border-emerald-200 animate-step-in' : 'bg-white border-slate-200/70'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-2 sm:w-52 flex-shrink-0">
+            <span class="w-7 h-7 rounded-lg ${meta.bg} ${meta.text} text-sm font-black flex items-center justify-center flex-shrink-0">${st.op}</span>
+            <span class="text-xs text-slate-600 leading-tight">${displayNote}</span>
+          </div>
+          <div class="math-step text-slate-800 overflow-x-auto flex-1"></div>
+        `;
+        renderLatex(displayLatex, row.querySelector('.math-step'));
+        historyList.appendChild(row);
+      }
+
+      historyList.scrollTop = historyList.scrollHeight;
+      renderFillCard();
+    }
+
+    function handleOperation(op) {
+      if (state.activeFill) {
+        showToast('請先完成目前的填充步驟並檢查答案！', 'warning');
+        return;
+      }
+      const prob = currentProblem();
+      if (state.stepIdx >= prob.steps.length) {
+        showToast('本題已完成！請點「下一題」繼續挑戰。', 'success');
+        return;
+      }
+      const expectedStep = prob.steps[state.stepIdx];
+      if (op === expectedStep.op) {
+        state.activeFill = true;
+        state.hintVisible = false;
+        renderAll();
+      } else {
+        const card = document.getElementById('current-eq-card');
+        card.classList.remove('animate-shake');
+        void card.offsetWidth;
+        card.classList.add('animate-shake');
+        showToast(getWrongOpFeedback(op, expectedStep.op), 'warning');
+      }
+    }
+
+    function goNextProblem() {
+      const lv = currentLevel();
+      if (state.probIdx < lv.problems.length - 1) {
+        state.probIdx++;
+      } else if (state.levelIdx < LEVELS.length - 1) {
+        state.levelIdx++;
+        state.probIdx = 0;
+        showToast(`恭喜進入 ${LEVELS[state.levelIdx].name}：${LEVELS[state.levelIdx].subtitle}！`, 'info');
+      } else {
+        showToast('太強了！你已經挑戰到最後一題！', 'success');
+        return;
+      }
+      state.stepIdx = 0;
+      state.activeFill = false;
+      state.hintVisible = false;
+      state.customSteps = {};
+      renderAll();
+    }
+
+    function goPrevProblem() {
+      if (state.probIdx > 0) {
+        state.probIdx--;
+      } else if (state.levelIdx > 0) {
+        state.levelIdx--;
+        state.probIdx = LEVELS[state.levelIdx].problems.length - 1;
+      }
+      state.stepIdx = 0;
+      state.activeFill = false;
+      state.hintVisible = false;
+      state.customSteps = {};
+      renderAll();
+    }
+
+    window.addEventListener('load', () => {
+      loadProgress();
+
+      document.querySelectorAll('.op-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleOperation(btn.getAttribute('data-op')));
+      });
+
+      document.getElementById('btn-fill-check').addEventListener('click', checkFillAnswers);
+
+      document.getElementById('btn-fill-cancel').addEventListener('click', () => {
+        state.activeFill = false;
+        renderAll();
+      });
+
+      document.getElementById('btn-fill-hint').addEventListener('click', () => {
+        const step = currentProblem().steps[state.stepIdx];
+        const fb = document.getElementById('fill-feedback');
+        fb.className = 'mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-900';
+        fb.textContent = `💡 提示：${step.fillHint}`;
+        fb.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-regen-level').addEventListener('click', () => {
+        const lv = currentLevel();
+        lv.problems = generateLevelProblems(lv.id);
+        lv.problems.forEach(p => state.completedIds.delete(p.id));
+        saveProgress();
+        state.probIdx = 0;
+        state.stepIdx = 0;
+        state.activeFill = false;
+        state.hintVisible = false;
+        state.customSteps = {};
+        renderAll();
+        showToast(`已為 ${lv.name} 重新生成 5 道全新隨機題目！`, 'info');
+      });
+
+      document.getElementById('btn-undo').addEventListener('click', () => {
+        if (state.activeFill) {
+          state.activeFill = false;
+          renderAll();
+        } else if (state.stepIdx > 0) {
+          state.stepIdx--;
+          state.hintVisible = false;
+          renderAll();
+        }
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        state.stepIdx = 0;
+        state.activeFill = false;
+        state.hintVisible = false;
+        state.customSteps = {};
+        renderAll();
+        showToast('已重置本題步驟，重新開始！', 'info');
+      });
+
+      document.getElementById('btn-hint').addEventListener('click', () => {
+        if (state.stepIdx >= currentProblem().steps.length) return;
+        state.hintVisible = !state.hintVisible;
+        renderAll();
+      });
+
+      document.getElementById('btn-prev').addEventListener('click', goPrevProblem);
+      document.getElementById('btn-next').addEventListener('click', goNextProblem);
+      document.getElementById('btn-solved-next').addEventListener('click', goNextProblem);
+
+      document.getElementById('btn-reset-progress').addEventListener('click', () => {
+        state.completedIds.clear();
+        saveProgress();
+        state.stepIdx = 0;
+        state.activeFill = false;
+        state.hintVisible = false;
+        state.customSteps = {};
+        renderAll();
+        showToast('已清除所有練習紀錄。', 'info');
+      });
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
